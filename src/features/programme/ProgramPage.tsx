@@ -9,7 +9,7 @@ import { addDays, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/date
 import type { Mesocycle, Week } from '../../domain/types'
 import { Empty, Page, Sheet, Stepper, SubNav } from '../../ui'
 
-export const ProgramNav = () => <SubNav label="Vue du programme" links={[{ to: '/programme', label: 'Planning' }, { to: '/programme/exercices', label: 'Exercices' }]} />
+export const ProgramNav = () => <SubNav label="Vue du programme" links={[{ to: '/programme', label: 'Planning' }, { to: '/programme/annee', label: 'Année' }, { to: '/programme/exercices', label: 'Exercices' }]} />
 
 export function WeekRows({ weeks, template }: { weeks: Week[]; template?: boolean }) {
   const current = mondayOf(isoDate())

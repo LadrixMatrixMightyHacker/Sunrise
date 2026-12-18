@@ -91,7 +91,8 @@ export function formatMetric(key: MetricKey, value: number, unit: DistanceUnit):
     case 'duration':
       return value < 60 ? `${Math.round(value)} s` : formatTime(value)
     case 'distance':
-      return unit === 'km' ? `${formatNumber(value / 1000)} km` : `${formatNumber(value)} m`
+      // Moins d'un kilomètre : en mètres, plus parlant que « 0,35 km ».
+      return unit === 'km' && value >= 1000 ? `${formatNumber(value / 1000)} km` : `${formatNumber(Math.round(value))} m`
     case 'pace':
       return `${formatTime(value)}/km`
   }

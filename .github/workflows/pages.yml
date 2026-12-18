@@ -26,7 +26,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Version de démonstration en ligne tant que Ladrix ne s'est pas inscrit (review du 18/12) :
+      # fausses données, synchronisation coupée. Retirer ces deux lignes pour la vraie version ;
+      # l'appli effacera alors une fois les fausses données des appareils.
       - run: npm run build
+        env:
+          VITE_DEMO: 1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

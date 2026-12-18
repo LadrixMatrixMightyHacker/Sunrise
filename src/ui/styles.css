@@ -323,7 +323,6 @@ td:last-child, th:last-child { text-align: right; }
 .nowrap { white-space: nowrap; padding-left: 10px; }
 .brand { display: grid; gap: 4px; justify-items: start; padding: 6px 0; }
 .brand .logo { width: 172px; height: auto; }
-.brand-date { font-size: 17px; font-weight: 500; font-style: italic; letter-spacing: 0; color: var(--muted); }
 .manual-tag { display: grid; place-items: center; color: var(--muted); font-style: italic; }
 .check-toggle { border: 1.5px solid var(--line); border-radius: var(--r-sm); width: 44px; height: 44px; }
 .check-toggle[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -365,12 +364,13 @@ td:last-child, th:last-child { text-align: right; }
 .ex-images img { display: block; width: 100%; aspect-ratio: 4 / 3; }
 
 /* Review 4 : en-tête commun aux onglets */
-.brand-head { gap: 8px; }
-.brand-bar { display: flex; align-items: center; gap: 4px; flex: none; }
+.brand-head { gap: 12px; min-height: 60px; }
+/* Nom de l'onglet sur une seule ligne, quelle que soit la largeur du téléphone. */
+.brand-head h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; font-size: clamp(22px, 6.6vw, 26px); }
+.brand-bar { display: flex; align-items: center; gap: 2px; flex: none; }
 .brand-bar > .icon-btn:last-child { margin-right: -10px; }
-.brand-bar .brand { justify-items: end; gap: 2px; padding: 0; }
-.brand-bar .brand .logo { width: 112px; }
-.brand-bar .brand-date { font-size: 13px; }
+.brand-bar .brand { display: flex; padding: 0; }
+.brand-bar .brand .logo { width: 104px; }
 .page-actions { display: flex; justify-content: flex-end; margin-top: -4px; }
 .watch-actions { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .watch-actions .btn { flex-direction: column; gap: 4px; min-height: 72px; padding: 8px 6px; font-size: 15px; text-align: center; }
@@ -391,3 +391,21 @@ td:last-child, th:last-child { text-align: right; }
 .input.secret { -webkit-text-security: disc; text-security: disc; }
 .show-secret { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); min-height: 44px; }
 .show-secret input { width: 22px; height: 22px; accent-color: var(--sr-accent); }
+
+/* Programme > Année : cycles de l'année façon Gantt. */
+.year-head { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.year-head h2 { min-width: 64px; text-align: center; }
+.gantt { gap: 6px; padding-inline: 12px; }
+.gantt-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 40px; color: inherit; text-decoration: none; }
+.gantt-label { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gantt-track { position: relative; height: 28px; border-radius: var(--r-sm); background: var(--sunk); }
+.gantt-months { min-height: 20px; }
+.gantt-months .gantt-track { height: 16px; background: none; }
+.gantt-month { position: absolute; top: 0; width: 8.33%; text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); }
+.gantt-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.gantt-bar { position: absolute; top: 4px; bottom: 4px; min-width: 3px; border-radius: 6px; background: var(--graphite); }
+.gantt-row[data-state='now'] .gantt-bar { background: var(--ink); }
+.gantt-row[data-state='past'] .gantt-bar { opacity: 0.45; }
+.gantt-row[data-state='past'] .gantt-label { color: var(--muted); }
+.gantt-week { top: 7px; bottom: 7px; border-radius: 3px; }
+.gantt-today { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }

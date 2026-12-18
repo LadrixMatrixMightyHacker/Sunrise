@@ -24,18 +24,21 @@ export function summary(t: IntervalTimer): string {
   ].filter(Boolean).join(' · ')
 }
 
+type Editing = { timer?: IntervalTimer; asModel?: boolean; from?: IntervalTimer }
+
 export function TimerPage() {
   const nav = useNavigate()
   const timers = useLiveQuery(async () => alive(await db.timers.toArray()), [])
   const running = run.use()
-  const [editing, setEditing] = useState<IntervalTimer | 'new' | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
   if (!timers) return null
-  const mine = timers.filter((t) => !t.builtin).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  const models = timers.filter((t) => t.builtin)
+  const byName = (a: IntervalTimer, b: IntervalTimer) => a.name.localeCompare(b.name, 'fr')
+  const mine = timers.filter((t) => !t.builtin && !t.model).sort(byName)
+  const models = timers.filter((t) => !t.builtin && t.model).sort(byName)
   const launch = (t: IntervalTimer) => { unlockAudio(); startRun(t); nav('/timer/run') }
   const row = (t: IntervalTimer) => (
     <div key={t.id} className="split">
-      <button type="button" className="item" onClick={() => setEditing(t)}>
+      <button type="button" className="item" onClick={() => setEditing({ timer: t })}>
         <span className="grow">
           <span style={{ display: 'block', fontWeight: 600 }}>{t.name} <span className="muted num small">{clock(totalSeconds(buildPhases(t)))}</span></span>
           <span className="muted small">{summary(t)}</span>
@@ -50,18 +53,26 @@ export function TimerPage() {
       {running && <Link to="/timer/run" className="banner"><Play size={18} /><span className="grow">« {running.name} » est en cours.</span><b>Reprendre</b></Link>}
       <div className="section-head">
         <h2>Mes timers</h2>
-        <button type="button" className="btn" onClick={() => setEditing('new')}><Plus size={18} /> Timer</button>
+        <button type="button" className="btn" onClick={() => setEditing({})}><Plus size={18} /> Timer</button>
       </div>
-      {mine.length ? <div className="list">{mine.map(row)}</div> : <p className="muted">Crée un timer avec tes temps d’effort, de repos, tes rounds et tes cycles, ou pars d’un modèle.</p>}
-      <h2 className="section-title">Modèles</h2>
-      <div className="list">{models.map(row)}</div>
-      {editing && <TimerEditor timer={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onLaunch={launch} />}
+      {mine.length ? <div className="list">{mine.map(row)}</div> : <p className="muted">Crée un timer avec tes temps d’effort, de repos, tes rounds et tes cycles{models.length ? ', ou pars d’un de tes modèles' : ''}.</p>}
+      <div className="section-head">
+        <h2>Mes modèles</h2>
+        <button type="button" className="btn" onClick={() => setEditing({ asModel: true })}><Plus size={18} /> Modèle</button>
+      </div>
+      {models.length ? <div className="list">{models.map(row)}</div> : <p className="muted">Un modèle sert de point de départ : ouvre-le et choisis « Nouveau timer à partir de ce modèle ».</p>}
+      {editing && <TimerEditor {...editing} key={editing.timer?.id ?? (editing.from ? `from-${editing.from.id}` : editing.asModel ? 'new-model' : 'new')}
+        onClose={() => setEditing(null)} onLaunch={launch} onFromModel={(m) => setEditing({ from: m })} />}
     </Page>
   )
 }
 
-type Draft = Omit<IntervalTimer, keyof SyncBase | 'builtin'>
+type Draft = Omit<IntervalTimer, keyof SyncBase | 'builtin' | 'model'>
 const blank = (): Draft => ({ name: '', prepare: 10, steps: [{ id: uid(), name: 'Effort', seconds: 30 }], rest: 15, rounds: 4, roundRest: 0, cycles: 1, cycleRest: 0, cooldown: 0 })
+const draftOf = (t: IntervalTimer, name = t.name): Draft => {
+  const { prepare, steps, rest, rounds, roundRest, cycles, cycleRest, cooldown } = t
+  return { name, prepare, steps: steps.map((s) => ({ ...s, id: uid() })), rest, rounds, roundRest, cycles, cycleRest, cooldown }
+}
 
 function TimeRow({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (s: number) => void }) {
   return (
@@ -72,33 +83,50 @@ function TimeRow({ label, hint, value, onChange }: { label: string; hint?: strin
   )
 }
 
-function TimerEditor({ timer, onClose, onLaunch }: { timer?: IntervalTimer; onClose: () => void; onLaunch: (t: IntervalTimer) => void }) {
+/**
+ * Créer ou modifier un timer ou un modèle. `from` : nouveau timer prérempli avec un modèle.
+ * Un ancien modèle livré avec Sunrise (builtin) ne se modifie pas : il est enregistré comme copie.
+ */
+function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: Editing & {
+  onClose: () => void; onLaunch: (t: IntervalTimer) => void; onFromModel: (m: IntervalTimer) => void
+}) {
   const builtin = !!timer?.builtin
-  const [d, setD] = useState<Draft>(() => {
-    if (!timer) return blank()
-    const { name, prepare, steps, rest, rounds, roundRest, cycles, cycleRest, cooldown } = timer
-    return { name: builtin ? `${name} (copie)` : name, prepare, steps: steps.map((s) => ({ ...s })), rest, rounds, roundRest, cycles, cycleRest, cooldown }
-  })
+  const isModel = timer ? !!timer.model : !!asModel
+  const [d, setD] = useState<Draft>(() => (timer ? draftOf(timer, builtin ? `${timer.name} (copie)` : timer.name) : from ? draftOf(from) : blank()))
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
   const set = (c: Partial<Draft>) => setD((x) => ({ ...x, ...c }))
   const setStep = (i: number, c: Partial<Draft['steps'][number]>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...c } : s)) })
   const total = totalSeconds(buildPhases(d))
+  const what = isModel ? 'modèle' : 'timer'
 
+  const valid = () => {
+    if (!d.name.trim()) return (setError(`Donne un nom au ${what}.`), false)
+    if (!d.steps.some((s) => s.seconds > 0 || s.manual)) return (setError('Il faut au moins une étape d’effort, avec une durée ou à valider.'), false)
+    setError('')
+    return true
+  }
   const save = async (): Promise<IntervalTimer | null> => {
-    if (!d.name.trim()) return (setError('Donne un nom au timer.'), null)
-    if (!d.steps.some((s) => s.seconds > 0 || s.manual)) return (setError('Il faut au moins une étape d’effort, avec une durée ou à valider.'), null)
+    if (!valid()) return null
     const clean = { ...d, name: d.name.trim() }
     if (timer && !builtin) {
       await patch('timers', timer.id, clean)
       return { ...timer, ...clean }
     }
-    return create('timers', clean)
+    return create('timers', { ...clean, ...(isModel ? { model: 1 as const } : {}) })
+  }
+  const saveAsModel = async () => {
+    if (!valid()) return
+    await create('timers', { ...d, name: d.name.trim(), steps: d.steps.map((s) => ({ ...s, id: uid() })), model: 1 })
+    setNote(`Modèle « ${d.name.trim()} » ajouté à Mes modèles.`)
   }
 
+  const title = builtin ? 'Modèle de timer' : timer ? `Modifier le ${what}` : isModel ? 'Nouveau modèle' : 'Nouveau timer'
   return (
-    <Sheet title={builtin ? 'Modèle de timer' : timer ? 'Modifier le timer' : 'Nouveau timer'} onClose={onClose} tall>
-      {builtin && <p className="muted small">Les modèles ne se modifient pas : tes changements seront enregistrés comme un nouveau timer.</p>}
-      <label className="field"><span>Nom</span><input className="input" value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex. Circuit cardio" /></label>
+    <Sheet title={title} onClose={onClose} tall>
+      {builtin && <p className="muted small">Cet ancien modèle ne se modifie pas : tes changements seront enregistrés comme un nouveau timer.</p>}
+      {isModel && timer && <button type="button" className="btn btn-primary" onClick={() => onFromModel(timer)}><Copy size={18} /> Nouveau timer à partir de ce modèle</button>}
+      <label className="field"><span>Nom</span><input className="input" value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder={isModel ? 'Ex. Tabata' : 'Ex. Circuit cardio'} /></label>
       <div className="card flat">
         <TimeRow label="Préparer" hint="Compte à rebours avant de commencer" value={d.prepare} onChange={(prepare) => set({ prepare })} />
       </div>
@@ -127,12 +155,14 @@ function TimerEditor({ timer, onClose, onLaunch }: { timer?: IntervalTimer; onCl
       </div>
       <p className="muted">Durée totale : <b className="num">{clock(total)}</b></p>
       {error && <p className="error" role="alert">{error}</p>}
+      {note && <p role="status">{note}</p>}
       <div className="stack">
-        <button type="button" className="btn btn-primary" onClick={async () => { const t = await save(); if (t) onLaunch(t) }}><Play size={18} /> Enregistrer et lancer</button>
-        <button type="button" className="btn" onClick={async () => { if (await save()) onClose() }}>{builtin ? <><Copy size={18} /> Enregistrer comme nouveau timer</> : 'Enregistrer'}</button>
+        {!isModel && <button type="button" className="btn btn-primary" onClick={async () => { const t = await save(); if (t) onLaunch(t) }}><Play size={18} /> Enregistrer et lancer</button>}
+        <button type="button" className={isModel && !timer ? 'btn btn-primary' : 'btn'} onClick={async () => { if (await save()) onClose() }}>{builtin ? <><Copy size={18} /> Enregistrer comme nouveau timer</> : isModel && !timer ? 'Enregistrer le modèle' : 'Enregistrer'}</button>
+        {!isModel && <button type="button" className="btn btn-quiet" onClick={() => void saveAsModel()}><Copy size={18} /> Enregistrer aussi comme modèle</button>}
         {timer && !builtin && (
           <button type="button" className="btn btn-quiet btn-danger" onClick={async () => {
-            if (!(await confirmAsk({ title: 'Supprimer ce timer ?', text: `« ${timer.name} » ne sera plus proposé.`, confirm: 'Supprimer le timer', danger: true }))) return
+            if (!(await confirmAsk({ title: `Supprimer ce ${what} ?`, text: `« ${timer.name} » ne sera plus proposé.`, confirm: `Supprimer le ${what}`, danger: true }))) return
             await remove('timers', [timer.id])
             onClose()
           }}><Trash2 size={18} /> Supprimer</button>

@@ -11,28 +11,50 @@ export function haversine(a: [number, number], b: [number, number]): number {
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
-/** Au-delà, une position est trop imprécise pour compter (mètres). */
-export const MAX_ACCURACY = 35
+/**
+ * Au-delà, une position est trop imprécise pour compter (mètres). 50 m plutôt que 35 : en ville ou au
+ * départ, l'iPhone annonce souvent 40 à 50 m, et un seuil trop strict ne gardait rien sur une sortie courte.
+ */
+export const MAX_ACCURACY = 50
 /** Vitesse impossible à pied ou en VTT : un saut de position, ignoré (m/s). */
 const MAX_SPEED = 15
 /** Sans position pendant ce délai (écran verrouillé, tunnel), on parle d'une coupure (ms). */
 export const GAP = 20000
+/** Positions cohérentes entre elles mais loin du point gardé : c'était ce point qui était faux. */
+const RECOVER = 3
+
+const speed = (a: Fix, b: Fix) => {
+  const dt = (b[2] - a[2]) / 1000
+  return dt > 0 ? haversine([a[0], a[1]], [b[0], b[1]]) / dt : Infinity
+}
 
 /**
- * Garde les positions fiables : précision suffisante, au moins 3 m du point précédent
- * (le GPS « tremble » à l'arrêt), et pas de téléportation.
+ * Garde les positions fiables : précision suffisante, un vrai déplacement depuis le point précédent
+ * (le GPS « tremble » à l'arrêt : au moins 3 m, et au moins le tiers de l'imprécision annoncée),
+ * et pas de téléportation. Si plusieurs positions de suite s'accordent entre elles mais pas avec
+ * le dernier point gardé (souvent le tout premier, imprécis), c'est ce point qui est écarté.
  */
 export function cleanTrack(fixes: Fix[]): Fix[] {
   const out: Fix[] = []
+  let jumped: Fix[] = []
   for (const f of fixes) {
     if (f[3] > MAX_ACCURACY) continue
     const last = out.at(-1)
     if (last) {
       const d = haversine([last[0], last[1]], [f[0], f[1]])
-      const dt = (f[2] - last[2]) / 1000
-      if (d < 3) continue
-      if (dt > 0 && d / dt > MAX_SPEED && f[2] - last[2] < GAP) continue
+      if (d < Math.max(3, Math.min(f[3], last[3]) / 3)) continue
+      if (speed(last, f) > MAX_SPEED && f[2] - last[2] < GAP) {
+        const prev = jumped.at(-1)
+        jumped = prev && speed(prev, f) <= MAX_SPEED ? [...jumped, f] : [f]
+        if (jumped.length >= RECOVER) {
+          if (out.length === 1) out.length = 0 // départ faux : on repart des bonnes positions
+          out.push(...jumped)
+          jumped = []
+        }
+        continue
+      }
     }
+    jumped = []
     out.push(f)
   }
   return out

@@ -83,6 +83,26 @@ export function buildDemo(now = new Date()): DemoBackup {
     }
   }
 
+  // Autres cycles de l'année (semaines vides), pour la vue Année : deux passés, deux à venir,
+  // et deux semaines hors cycle entre deux blocs.
+  const cycle = (name: string, goal: string, from: number, count: number) => {
+    const m = { ...base(created), id: id(), name, goal }
+    mesocycles.push(m)
+    for (let i = 0; i < count; i++) weeks.push({ ...base(created), id: id(), mesocycleId: m.id, name: `Semaine ${i + 1}`, startDate: iso(plus(monday, (from + i) * 7)) })
+  }
+  cycle('Base endurance', 'Courir 1 h sans s’arrêter', -24, 8)
+  cycle('Force et puissance', 'Squat à 120 kg', -14, 8)
+  for (const i of [-5, -4]) weeks.push({ ...base(created), id: id(), mesocycleId: null, name: i === -5 ? 'Semaine de décharge' : 'Semaine de reprise', startDate: iso(plus(monday, i * 7)) })
+  cycle('Préparation 10 km', '10 km sous 48 min', 4, 8)
+  cycle('Bloc été', 'Entretien et trail', 20, 6)
+
+  // Un timer et un modèle de timer à soi, pour montrer la page Timer.
+  const step = (name: string, seconds: number) => ({ id: id(), name, seconds })
+  const timers = [
+    { ...base(created), id: id(), name: 'Fractionné 30/30', prepare: 10, steps: [step('Vite', 30)], rest: 30, rounds: 10, roundRest: 0, cycles: 2, cycleRest: 180, cooldown: 0 },
+    { ...base(created), id: id(), name: 'Circuit maison', model: 1, prepare: 10, steps: [step('Burpees', 40), step('Squats sautés', 40), step('Gainage', 40)], rest: 20, rounds: 3, roundRest: 60, cycles: 1, cycleRest: 0, cooldown: 60 },
+  ]
+
   // Historique, jusqu'à hier.
   const sessionLogs: Record<string, unknown>[] = []
   const setLogs: Record<string, unknown>[] = []
@@ -123,5 +143,5 @@ export function buildDemo(now = new Date()): DemoBackup {
     sessionLogs.push(log)
   }
 
-  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs } }
+  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs, timers } }
 }

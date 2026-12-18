@@ -158,7 +158,9 @@ function SyncCard() {
     return (
       <section className="card">
         <h2>Synchronisation</h2>
-        <p className="muted">Tes données sont enregistrées sur cet appareil uniquement. Pour les retrouver sur plusieurs appareils, configure Supabase en suivant le fichier README du projet.</p>
+        <p className="muted">{import.meta.env.VITE_DEMO
+          ? 'Désactivée dans la version de démonstration, pour que les fausses données n’arrivent jamais sur ton compte. Elle revient avec la vraie version.'
+          : 'Tes données sont enregistrées sur cet appareil uniquement. Pour les retrouver sur plusieurs appareils, configure Supabase en suivant le fichier README du projet.'}</p>
       </section>
     )
 

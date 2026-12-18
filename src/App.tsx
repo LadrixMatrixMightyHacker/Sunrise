@@ -10,6 +10,7 @@ import { MesoPage } from './features/programme/MesoPage'
 import { ProgramPage } from './features/programme/ProgramPage'
 import { SessionEditor } from './features/programme/SessionEditor'
 import { WeekPage } from './features/programme/WeekPage'
+import { YearPage } from './features/programme/YearPage'
 import { SettingsPage } from './features/reglages/SettingsPage'
 import { SessionPage } from './features/seance/SessionPage'
 import { TodayPage } from './features/seance/TodayPage'
@@ -44,6 +45,7 @@ function Shell() {
           <Route path="/" element={<TodayPage />} />
           <Route path="/seance/:logId" element={<SessionPage />} />
           <Route path="/programme" element={<ProgramPage />} />
+          <Route path="/programme/annee" element={<YearPage />} />
           <Route path="/programme/cycle/:id" element={<MesoPage />} />
           <Route path="/programme/semaine/:id" element={<WeekPage />} />
           <Route path="/programme/seance/:id" element={<SessionEditor />} />

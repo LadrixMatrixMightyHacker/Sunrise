@@ -143,8 +143,10 @@ export interface IntervalTimer extends SyncBase {
   cycles: number
   cycleRest: number
   cooldown: number
-  /** 1 = modèle livré avec Sunrise, non modifiable (on le duplique). */
+  /** 1 = ancien modèle livré avec Sunrise (retirés depuis la review du 18/12). */
   builtin?: 0 | 1
+  /** 1 = modèle créé par l'utilisateur : point de départ pour de nouveaux timers. */
+  model?: 0 | 1
 }
 
 export interface Tables {

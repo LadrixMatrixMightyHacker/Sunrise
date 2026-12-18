@@ -4,7 +4,9 @@ import { KEY_ID, KEY_KIND, type KeyInfo } from './crypto'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
-export const configured = Boolean(url && key)
+/** Version de démonstration : jamais de synchronisation, pour ne pas envoyer de fausses données sur le compte. */
+export const demo = Boolean(import.meta.env.VITE_DEMO)
+export const configured = Boolean(url && key) && !demo
 
 let client: Promise<SupabaseClient> | null = null
 /** Chargé seulement si la synchronisation est configurée. */

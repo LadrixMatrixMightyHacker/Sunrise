@@ -9,8 +9,8 @@ import { DEFAULT_FORMULA } from '../domain/oneRm'
  * chaque appareil réécrit la bibliothèque (`refreshLibrary` dans db.ts) ; une ligne retirée d'ici est
  * supprimée, mais l'historique qui l'utilise reste lisible. Identifiants fixes : ne jamais en réutiliser un.
  */
-export const LIBRARY_VERSION = 4
-const LIBRARY_DATE = Date.UTC(2026, 11, 16)
+export const LIBRARY_VERSION = 5
+const LIBRARY_DATE = Date.UTC(2026, 11, 18)
 const settingsBase = { updatedAt: Date.UTC(2020, 0, 1), deleted: 0 as const, dirty: 1 as const }
 const base = { updatedAt: LIBRARY_DATE, deleted: 0 as const, dirty: 1 as const, builtin: 1 as const, locked: 1 as const }
 
@@ -107,16 +107,8 @@ export const seedExercises: Exercise[] = seedCategories.flatMap((c) =>
 
 export const SETTINGS_ID = 'settings'
 export const defaultSettings: Settings = { ...settingsBase, id: SETTINGS_ID, formula: DEFAULT_FORMULA, restSound: true }
-/** Timers fractionnés livrés avec Sunrise (figés : on les duplique pour les modifier). */
-const timer = (id: string, name: string, steps: [string, number][], t: Partial<IntervalTimer>): IntervalTimer => ({
-  ...base, id: `timer-${id}`, name, prepare: 10, rest: 0, rounds: 1, roundRest: 0, cycles: 1, cycleRest: 0, cooldown: 0,
-  // Une durée de 0 = étape à valider par « Fait ».
-  steps: steps.map(([n, seconds], i) => ({ id: `${id}-${i}`, name: n, seconds, ...(seconds ? {} : { manual: true }) })), ...t,
-}) as IntervalTimer
-export const seedTimers: IntervalTimer[] = [
-  timer('tabata', 'Tabata', [['Effort', 20]], { rest: 10, rounds: 8 }),
-  timer('kick', 'Rounds de kick-boxing', [['Round', 180]], { rest: 60, rounds: 5 }),
-  timer('emom', 'EMOM 10 min', [['Minute', 60]], { rounds: 10 }),
-  timer('series', 'Séries à valider', [['Pompes', 0], ['Squats', 0]], { rest: 60, rounds: 4, roundRest: 90 }),
-  timer('circuit', 'Circuit 3 exercices', [['Burpees', 40], ['Corde à sauter', 40], ['Gainage', 40]], { rest: 20, rounds: 3, roundRest: 60, cycles: 2, cycleRest: 120, cooldown: 60 }),
-]
+/**
+ * Plus aucun timer livré avec Sunrise (review du 18/12) : l'utilisateur crée ses timers et ses propres
+ * modèles. La liste vide retire, au prochain lancement, les anciens modèles des appareils.
+ */
+export const seedTimers: IntervalTimer[] = []

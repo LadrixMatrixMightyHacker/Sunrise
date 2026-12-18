@@ -28,3 +28,18 @@ it('compte une coupure quand le GPS se tait (écran verrouillé)', () => {
   t[4]![2] += 60000
   expect(runStats(t).gaps).toBe(1)
 })
+
+it('garde une sortie courte avec une précision moyenne (40 m)', () => {
+  // 300 m vers le nord, un point toutes les 5 s, précision annoncée 40 m.
+  const t: Fix[] = Array.from({ length: 31 }, (_, i) => [48 + i * 0.00009, 2, i * 5000, 40])
+  const s = runStats(cleanTrack(t))
+  expect(s.distance).toBeGreaterThan(250)
+  expect(s.distance).toBeLessThan(320)
+})
+
+it('écarte un premier point faux au lieu de bloquer la suite', () => {
+  const t: Fix[] = [[48.01, 2, 0, 30], ...Array.from({ length: 10 }, (_, i): Fix => [48 + i * 0.0001, 2, 2000 + i * 3000, 8])]
+  const kept = cleanTrack(t)
+  expect(kept[0]![0]).toBe(48)
+  expect(runStats(kept).distance).toBeCloseTo(100, -1)
+})

@@ -26,7 +26,9 @@ function save(next: Run | null) {
 }
 const useRun = () => useSyncExternalStore((fn) => (subs.add(fn), () => void subs.delete(fn)), () => current)
 
-const km = (m: number) => formatNumber(m / 1000, 2)
+/** Distance lisible : en mètres sous 1 km (« 350 m »), puis en km avec deux décimales. */
+const dist = (m: number): [string, string] => (m < 1000 ? [formatNumber(Math.round(m)), 'm'] : [formatNumber(m / 1000, 2), 'km'])
+const distText = (m: number) => dist(m).join(' ')
 
 export function RunPage() {
   const nav = useNavigate()
@@ -62,7 +64,7 @@ export function RunPage() {
 
   if (!run) {
     return (
-      <Page title="Course GPS" back="/">
+      <Page title="Course" back="/">
         <section className="card">
           <h2>Type de sortie</h2>
           <div className="wrap">{types.map((e) => <Chip key={e.id} on={type === e.id} onClick={() => setType(e.id)}>{e.name}</Chip>)}</div>
@@ -83,7 +85,7 @@ export function RunPage() {
   const exercise = library.byId.get(run.exerciseId)
 
   const finish = async () => {
-    if (!(await confirmAsk({ title: 'Terminer la course ?', text: `${km(stats.distance)} km en ${formatTime(Math.round(moving))}. La course sera ajoutée à l’historique.`, confirm: 'Terminer et enregistrer' }))) return
+    if (!(await confirmAsk({ title: 'Terminer la course ?', text: `${distText(stats.distance)} en ${formatTime(Math.round(moving))}. La course sera ajoutée à l’historique.`, confirm: 'Terminer et enregistrer' }))) return
     const end = run.pausedAt ?? Date.now()
     const itemId = uid()
     const setId = uid()
@@ -103,7 +105,7 @@ export function RunPage() {
   return (
     <Page title={exercise?.name ?? 'Course'} back="/">
       <div className="run-main">
-        <div className="run-big"><strong className="num">{km(stats.distance)}</strong><span>km</span></div>
+        <div className="run-big"><strong className="num">{dist(stats.distance)[0]}</strong><span>{dist(stats.distance)[1]}</span></div>
         <div className="figures">
           <div className="figure"><b className="num">{formatTime(Math.round(moving))}</b><span>Temps</span></div>
           <div className="figure"><b className="num">{pace ? formatTime(Math.round(pace)) : '–'}</b><span>Allure /km</span></div>

@@ -11,7 +11,8 @@ import './ui/styles.css'
 void navigator.storage?.persist?.()
 startSync()
 // Version de démonstration (VITE_DEMO=1 au build) : fausses séances chargées au premier lancement.
-if (import.meta.env.VITE_DEMO) void import('./db/loadDemo').then((m) => m.loadDemoOnce())
+// Version normale : les fausses données d'une ancienne démo sont effacées une fois.
+void import('./db/loadDemo').then((m) => (import.meta.env.VITE_DEMO ? m.loadDemoOnce() : m.clearDemoIfAny()))
 initTheme()
 
 createRoot(document.getElementById('root')!).render(

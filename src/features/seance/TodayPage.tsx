@@ -42,7 +42,7 @@ export function TodayPage() {
       <div className="watch-actions">
         <button type="button" className="btn" onClick={() => start()}><Play size={18} /> Séance libre</button>
         <Link to="/timer" className="btn"><Timer size={18} /> Timer</Link>
-        <Link to="/course" className="btn"><MapPin size={18} /> Course GPS</Link>
+        <Link to="/course" className="btn"><MapPin size={18} /> Course</Link>
       </div>
       {running.map((l) => (
         <section key={l.id} className="card">
