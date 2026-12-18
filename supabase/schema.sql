@@ -30,6 +30,8 @@ begin
   return new;
 end $$;
 
+revoke execute on function public.records_guard() from public, anon, authenticated;
+
 drop trigger if exists records_guard on public.records;
 create trigger records_guard before insert or update on public.records
   for each row execute function public.records_guard();
