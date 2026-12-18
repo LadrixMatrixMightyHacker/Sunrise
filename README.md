@@ -30,6 +30,10 @@ production dans `dist/`), `npm.cmd run preview` (tester cette version, hors lign
 5. Dans Supabase, **Authentication > URL Configuration**, mets l'adresse de ton site déployé dans **Site URL** :
    le lien de confirmation reçu par e-mail en dépend.
 6. Dans l'application, **Réglages > Synchronisation > Créer un compte**, puis connecte-toi sur chaque appareil.
+   Au premier appareil, choisis une **phrase secrète** : tout est chiffré avec elle avant l'envoi (PBKDF2 600 000
+   tours, AES-GCM, `src/sync/crypto.ts`), Supabase ne voit que des blocs illisibles. Les appareils suivants la
+   demandent. Elle ne peut pas être récupérée ; « Phrase oubliée » renvoie les données de l'appareil avec une
+   nouvelle phrase.
 7. Ton compte créé, désactive les nouvelles inscriptions dans Supabase (**Authentication**, réglages de connexion).
 
 Un projet Supabase gratuit peut être mis en pause après une période d'inactivité. L'application continue alors de

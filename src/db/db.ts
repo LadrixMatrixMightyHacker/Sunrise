@@ -4,7 +4,8 @@ import { defaultSettings, LIBRARY_VERSION, seedCategories, seedExercises, seedTi
 
 export interface MetaRow {
   key: string
-  value: string | number | null
+  /** CryptoKey : clé de chiffrement, non exportable, gardée sur l'appareil. */
+  value: string | number | null | CryptoKey
 }
 
 export class MesoDB extends Dexie {

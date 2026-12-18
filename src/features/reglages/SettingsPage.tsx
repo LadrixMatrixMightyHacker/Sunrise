@@ -4,7 +4,7 @@ import { exportBackup, importBackup, patch } from '../../db/repo'
 import { SETTINGS_ID } from '../../db/seed'
 import { isoDate } from '../../domain/dates'
 import { FORMULAS, MAX_REPS_FOR_1RM } from '../../domain/oneRm'
-import { replaceLocalData, signIn, signOut, signUp, syncNow, useSyncStatus } from '../../sync/manager'
+import { changePassphrase, enterPassphrase, replaceLocalData, signIn, signOut, signUp, syncNow, useSyncStatus, type PassphraseMode } from '../../sync/manager'
 import { confirmAsk, Page, Segmented } from '../../ui'
 import { useSettings } from '../../ui/data'
 import { setTheme, useTheme } from '../../ui/theme'
@@ -67,8 +67,79 @@ function ThemeCard() {
   )
 }
 
+/**
+ * Champ de phrase secrète : un champ texte masqué plutôt qu'un champ mot de passe, pour que le
+ * navigateur ne propose jamais d'en générer un à la place de l'utilisateur (incident Crescent).
+ */
+function SecretField({ label, value, onChange, shown }: { label: string; value: string; onChange: (v: string) => void; shown: boolean }) {
+  return (
+    <label className="field"><span>{label}</span>
+      <input className={shown ? 'input' : 'input secret'} type="text" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+        data-1p-ignore data-lpignore="true" required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  )
+}
+
+const PHRASE_TEXT: Record<PassphraseMode, string> = {
+  create: 'Choisis une phrase secrète. Tes données sont chiffrées avec elle avant de quitter le téléphone : sans elle, personne ne peut les lire, pas même Supabase. Note-la bien, elle ne peut pas être récupérée.',
+  unlock: 'Saisis ta phrase secrète pour synchroniser cet appareil.',
+  changed: 'La phrase secrète a été changée sur un autre appareil. Saisis la nouvelle pour reprendre la synchronisation.',
+}
+
+/** Choisir, saisir ou changer la phrase secrète. */
+function PassphraseForm({ mode, onDone }: { mode: PassphraseMode | 'change'; onDone?: () => void }) {
+  const [phrase, setPhrase] = useState('')
+  const [again, setAgain] = useState('')
+  const [shown, setShown] = useState(false)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const choosing = mode === 'create' || mode === 'change'
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    setMessage('')
+    try {
+      await action()
+      onDone?.()
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Une erreur est survenue.')
+    }
+    setBusy(false)
+  }
+  const replace = async () => {
+    if (await confirmAsk({
+      title: 'Nouvelle phrase secrète ?',
+      text: 'Les données de cet appareil seront renvoyées, chiffrées avec la nouvelle phrase. Ce qui n’est que sur le serveur, et pas sur ce téléphone, ne sera plus lisible. Les autres appareils demanderont la nouvelle phrase.',
+      confirm: 'Changer la phrase',
+      danger: true,
+    })) await run(() => changePassphrase(phrase))
+  }
+  return (
+    <form className="stack" onSubmit={(e) => {
+      e.preventDefault()
+      if (choosing && phrase !== again) return setMessage('Les deux phrases ne sont pas identiques.')
+      if (mode === 'change') void replace()
+      else void run(() => enterPassphrase(phrase))
+    }}>
+      {mode !== 'change' && <p className="muted">{PHRASE_TEXT[mode]}</p>}
+      <SecretField label={mode === 'change' ? 'Nouvelle phrase secrète (8 caractères minimum)' : 'Phrase secrète (8 caractères minimum)'} value={phrase} onChange={setPhrase} shown={shown} />
+      {choosing && <SecretField label="La même, une seconde fois" value={again} onChange={setAgain} shown={shown} />}
+      <label className="show-secret"><input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} /> Afficher ce que je tape</label>
+      <button type="submit" className="btn btn-primary" disabled={busy || phrase.length < 8}>
+        {busy ? 'Un instant…' : mode === 'create' ? 'Chiffrer et synchroniser' : mode === 'change' ? 'Changer la phrase' : 'Déverrouiller'}
+      </button>
+      {mode !== 'create' && mode !== 'change' && (
+        <button type="button" className="btn btn-quiet" disabled={busy || phrase.length < 8} onClick={() => void replace()}>
+          Phrase oubliée : utiliser celle-ci comme nouvelle phrase
+        </button>
+      )}
+      {message && <p className="error" role="status">{message}</p>}
+    </form>
+  )
+}
+
 function SyncCard() {
-  const { state, email, lastAt, error } = useSyncStatus()
+  const { state, email, lastAt, error, passphrase } = useSyncStatus()
+  const [changing, setChanging] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -102,6 +173,8 @@ function SyncCard() {
             if (await confirmAsk({ title: 'Remplacer les données ?', text: `Les données de cet appareil seront effacées, puis remplacées par celles de ${email}. Ce qui n’a pas été synchronisé sera perdu.`, confirm: 'Effacer et remplacer', danger: true })) await run(replaceLocalData)
           }}>Utiliser le compte {email}</button>
         </>
+      ) : state === 'needs-passphrase' && passphrase ? (
+        <PassphraseForm mode={passphrase} />
       ) : state === 'offline' ? (
         <p className="muted">Hors ligne. Les saisies sont gardées ici et partiront au retour du réseau.</p>
       ) : signedIn ? (
@@ -119,7 +192,11 @@ function SyncCard() {
       )}
       {state === 'error' && error && <p className="error">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {signedIn && state !== 'other-account' && <button type="button" className="btn" disabled={state === 'syncing'} onClick={() => void syncNow()}>Synchroniser maintenant</button>}
+      {signedIn && state !== 'other-account' && state !== 'needs-passphrase' && <button type="button" className="btn" disabled={state === 'syncing'} onClick={() => void syncNow()}>Synchroniser maintenant</button>}
+      {signedIn && state === 'synced' && (changing
+        ? <PassphraseForm mode="change" onDone={() => setChanging(false)} />
+        : <button type="button" className="btn btn-quiet" onClick={() => setChanging(true)}>Changer la phrase secrète</button>)}
+      {signedIn && state !== 'needs-passphrase' && state !== 'other-account' && <p className="muted small">Données chiffrées sur l’appareil avant l’envoi (AES-GCM), avec ta phrase secrète.</p>}
       {signedIn && <button type="button" className="btn btn-quiet" onClick={() => run(signOut)}>Se déconnecter</button>}
     </section>
   )

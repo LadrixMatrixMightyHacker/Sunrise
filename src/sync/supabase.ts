@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Remote, RemoteRow } from './engine'
+import { KEY_ID, KEY_KIND, type KeyInfo } from './crypto'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
@@ -12,7 +13,13 @@ export const getClient = () =>
 
 export class OfflineError extends Error {}
 
-export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote {
+/** Serveur plus la ligne qui garde le sel et le vérificateur de la phrase secrète. */
+export interface KeyedRemote extends Remote {
+  getKeyInfo(): Promise<KeyInfo | null>
+  putKeyInfo(info: KeyInfo): Promise<void>
+}
+
+export function supabaseRemote(supabase: SupabaseClient, userId: string): KeyedRemote {
   const check = (error: { message: string } | null) => {
     if (!error) return
     if (/fetch|network|load failed/i.test(error.message)) throw new OfflineError(error.message)
@@ -32,6 +39,16 @@ export function supabaseRemote(supabase: SupabaseClient, userId: string): Remote
         .limit(limit)
       check(error)
       return (data ?? []) as RemoteRow[]
+    },
+    async getKeyInfo() {
+      const { data, error } = await supabase.from('records').select('data').eq('kind', KEY_KIND).eq('id', KEY_ID).maybeSingle()
+      check(error)
+      return (data?.data as KeyInfo | undefined) ?? null
+    },
+    async putKeyInfo(info) {
+      const row = { user_id: userId, kind: KEY_KIND, id: KEY_ID, data: info, updated_at: info.updatedAt, deleted: false }
+      const { error } = await supabase.from('records').upsert(row, { onConflict: 'user_id,kind,id' })
+      check(error)
     },
   }
 }

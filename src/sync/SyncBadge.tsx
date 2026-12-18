@@ -1,4 +1,4 @@
-import { Cloud, CloudAlert, CloudOff, RefreshCw } from 'lucide-react'
+import { Cloud, CloudAlert, CloudOff, KeyRound, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSyncStatus, type SyncState } from './manager'
 
@@ -8,6 +8,7 @@ const VIEW: Partial<Record<SyncState, [typeof Cloud, string]>> = {
   synced: [Cloud, 'Synchronisé'],
   'signed-out': [CloudOff, 'Non connecté, données sur ce téléphone seulement'],
   'other-account': [CloudAlert, 'Synchronisation bloquée, voir les réglages'],
+  'needs-passphrase': [KeyRound, 'Phrase secrète à saisir, voir les réglages'],
   error: [CloudAlert, 'Échec de la synchronisation, voir les réglages'],
 }
 

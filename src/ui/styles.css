@@ -386,3 +386,8 @@ td:last-child, th:last-child { text-align: right; }
 .scroll-arrow.right { right: -6px; }
 .picker .scroll-arrow.left { left: -4px; }
 .picker .scroll-arrow.right { right: -4px; }
+
+/* Phrase secrète : champ texte masqué (pas de champ mot de passe, pour éviter les mots de passe générés). */
+.input.secret { -webkit-text-security: disc; text-security: disc; }
+.show-secret { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); min-height: 44px; }
+.show-secret input { width: 22px; height: 22px; accent-color: var(--sr-accent); }
