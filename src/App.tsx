@@ -79,7 +79,15 @@ function Shell() {
 }
 
 function UpdateBanner() {
-  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW()
+  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW({
+    // Cherche aussi une nouvelle version au retour sur l'appli et toutes les heures, sans devoir la fermer.
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      const check = () => navigator.onLine && void registration.update().catch(() => {})
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
+      setInterval(check, 60 * 60 * 1000)
+    },
+  })
   if (!ready) return null
   return (
     <div className="update">
