@@ -1,0 +1,172 @@
+/** Grandeurs mesurables d'une série. Unités stockées : kg, secondes, mètres, secondes par km. */
+export type MetricKey = 'reps' | 'load' | 'duration' | 'distance' | 'pace'
+
+/** Champs que l'on peut prescrire à la création. */
+export type FieldKey = 'sets' | MetricKey | 'rest'
+
+export type Values = Partial<Record<MetricKey, number>>
+
+/** Champs communs à tout enregistrement synchronisable. */
+export interface SyncBase {
+  id: string
+  /** Horodatage client en ms : la version la plus récente gagne. */
+  updatedAt: number
+  deleted: 0 | 1
+  /** 1 tant que l'enregistrement n'est pas envoyé au serveur (jamais synchronisé). */
+  dirty: 0 | 1
+}
+
+export interface Category extends SyncBase {
+  name: string
+  icon: string
+  color: string
+  /** Champs proposés par défaut aux exercices de la catégorie. */
+  metrics: MetricKey[]
+  distanceUnit: DistanceUnit
+  order: number
+  /** 1 = fourni par la bibliothèque Sunrise : figé, mis à jour avec l'application. */
+  builtin?: 0 | 1
+  /** 1 = figé : nom, catégorie, champs et icône ne se modifient plus. */
+  locked?: 0 | 1
+}
+
+export type DistanceUnit = 'm' | 'km'
+
+export interface Exercise extends SyncBase {
+  name: string
+  categoryId: string
+  icon: string
+  /** Photo réduite, en data URL, pour rester disponible hors ligne. */
+  image: string | null
+  metrics: MetricKey[]
+  /** Unité d'affichage ; le stockage est toujours en mètres. */
+  distanceUnit: DistanceUnit
+  /** Muscles choisis pour un exercice créé (la bibliothèque a les siens dans db/muscles.ts). */
+  muscles?: { primary: string[]; secondary: string[] }
+  /** 1 = fourni par la bibliothèque Sunrise : figé, mis à jour avec l'application. */
+  builtin?: 0 | 1
+  /** 1 = figé : nom, catégorie, champs et icône ne se modifient plus. */
+  locked?: 0 | 1
+}
+
+export interface Mesocycle extends SyncBase {
+  name: string
+  goal: string
+  /** Modèle de cycle : ses semaines sont datées de 2001 (voir `TEMPLATE_MONDAY`) et n'apparaissent dans aucun planning. */
+  template?: boolean
+}
+
+export interface Week extends SyncBase {
+  mesocycleId: string | null
+  name: string
+  /** Lundi de la semaine, AAAA-MM-JJ. */
+  startDate: string
+}
+
+export interface PlannedSet {
+  id: string
+  target: Values
+}
+
+export interface PlannedItem {
+  id: string
+  exerciseId: string
+  fields: FieldKey[]
+  /** Repos après chaque série, en secondes. Défini uniquement à la création. */
+  rest: number | null
+  note: string
+  sets: PlannedSet[]
+}
+
+/** Séance prévue. Sans semaine (weekId null), c'est un modèle. */
+export interface PlannedSession extends SyncBase {
+  weekId: string | null
+  name: string
+  /** 0 = lundi … 6 = dimanche. */
+  day: number
+  order: number
+  note: string
+  items: PlannedItem[]
+}
+
+/** Séance réalisée : `items` est une copie figée du prévu au moment du démarrage. */
+export interface SessionLog extends SyncBase {
+  plannedSessionId: string | null
+  name: string
+  date: string
+  startedAt: number
+  finishedAt: number | null
+  items: PlannedItem[]
+  /** Course enregistrée au GPS : [latitude, longitude, horodatage ms]. */
+  track?: [number, number, number][]
+}
+
+export interface SetLog extends SyncBase {
+  sessionLogId: string
+  itemId: string
+  exerciseId: string
+  index: number
+  date: string
+  target: Values
+  actual: Values
+  done: boolean
+  doneAt: number | null
+  /** Série ajoutée pendant la séance, hors programme. */
+  extra: boolean
+}
+
+export interface Settings extends SyncBase {
+  formula: string
+  restSound: boolean
+}
+
+/** Une étape d'effort d'un timer fractionné (ex. « Sac » 3 min). */
+export interface TimerStep {
+  id: string
+  name: string
+  seconds: number
+  /** Sans durée : le timer attend qu'on touche « Fait » avant de passer au repos. */
+  manual?: boolean
+}
+
+/**
+ * Timer fractionné enregistré. Un round = les étapes dans l'ordre, séparées par `rest` ;
+ * un cycle = `rounds` rounds séparés par `roundRest` ; le timer = `cycles` cycles séparés par `cycleRest`.
+ */
+export interface IntervalTimer extends SyncBase {
+  name: string
+  prepare: number
+  steps: TimerStep[]
+  rest: number
+  rounds: number
+  roundRest: number
+  cycles: number
+  cycleRest: number
+  cooldown: number
+  /** 1 = modèle livré avec Sunrise, non modifiable (on le duplique). */
+  builtin?: 0 | 1
+}
+
+export interface Tables {
+  categories: Category
+  exercises: Exercise
+  mesocycles: Mesocycle
+  weeks: Week
+  plannedSessions: PlannedSession
+  sessionLogs: SessionLog
+  setLogs: SetLog
+  settings: Settings
+  timers: IntervalTimer
+}
+export type Kind = keyof Tables
+export const KINDS: Kind[] = [
+  'categories',
+  'exercises',
+  'mesocycles',
+  'weeks',
+  'plannedSessions',
+  'sessionLogs',
+  'setLogs',
+  'settings',
+  'timers',
+]

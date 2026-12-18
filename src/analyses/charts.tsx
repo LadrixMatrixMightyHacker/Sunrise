@@ -1,0 +1,203 @@
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
+
+const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12 } } as const
+const margin = { top: 12, right: 12, bottom: 0, left: 0 }
+
+function Tip({ value, label }: { value: string; label: string }) {
+  return <div className="tip"><b className="num">{value}</b><span className="muted">{label}</span></div>
+}
+
+export interface TrendPoint { date: string; value: number; detail?: string }
+
+/** Évolution dans le temps. L'axe respecte les vraies dates : une coupure se voit. */
+export function TrendChart({ points, format, reversed, caption }: {
+  points: TrendPoint[]
+  format: (v: number) => string
+  /** Pour une allure : plus bas est meilleur, donc affiché plus haut. */
+  reversed?: boolean
+  caption: string
+}) {
+  const data = points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))
+  return (
+    <>
+      <div className="chart" role="img" aria-label={`${caption} : de ${format(points[0]!.value)} à ${format(points.at(-1)!.value)}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={margin}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={(t: number) => fmtShort(isoDate(new Date(t)))} minTickGap={32} {...axis} />
+            <YAxis domain={['auto', 'auto']} reversed={reversed} width={52} tickFormatter={format} tickCount={5} {...axis} />
+            <Tooltip cursor={{ stroke: 'var(--muted)', strokeWidth: 1 }} isAnimationActive={false} content={({ active, payload }) => {
+              const p = payload?.[0]?.payload as TrendPoint | undefined
+              return active && p ? <Tip value={format(p.value)} label={[fmtFull(p.date), p.detail].filter(Boolean).join(', ')} /> : null
+            }} />
+            <Line dataKey="value" type="linear" stroke="var(--series)" strokeWidth={2} isAnimationActive={false}
+              dot={data.length > 30 ? false : { r: 4, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="table">
+        <summary>Voir les valeurs</summary>
+        <table>
+          <thead><tr><th>Date</th><th>Série</th><th>Valeur</th></tr></thead>
+          <tbody>{[...points].reverse().map((p) => <tr key={p.date}><td>{fmtFull(p.date)}</td><td>{p.detail}</td><td>{format(p.value)}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
+/** Graduations rondes dans l'unité affichée (kg, heures, km). */
+export function niceTicks(max: number, unit = 1): number[] {
+  const raw = max / unit / 4
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= raw)! * power * unit
+  return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step)
+}
+
+/** Volume par semaine en courbe : lisible même sur « Tout », où des barres deviendraient des traits. */
+export function WeekLine({ weeks, format, formatAxis, axisUnit, caption }: {
+  weeks: { week: string; value: number }[]
+  format: (v: number) => string
+  formatAxis: (v: number) => string
+  axisUnit: number
+  caption: string
+}) {
+  const ticks = niceTicks(Math.max(...weeks.map((w) => w.value)), axisUnit)
+  return (
+    <>
+      <div className="chart" role="img" aria-label={`${caption}, dernière semaine : ${format(weeks.at(-1)!.value)}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={weeks} margin={margin}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="week" tickFormatter={fmtShort} minTickGap={24} {...axis} />
+            <YAxis width={52} tickFormatter={formatAxis} ticks={ticks} domain={[0, ticks.at(-1)!]} interval={0} {...axis} />
+            <Tooltip cursor={{ stroke: 'var(--muted)', strokeWidth: 1 }} isAnimationActive={false} content={({ active, payload }) => {
+              const p = payload?.[0]?.payload as { week: string; value: number } | undefined
+              return active && p ? <Tip value={format(p.value)} label={`Semaine du ${fmtShort(p.week)}`} /> : null
+            }} />
+            <Line dataKey="value" type="monotone" stroke="var(--series)" strokeWidth={2.5} isAnimationActive={false}
+              dot={weeks.length > 20 ? false : { r: 3, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="table">
+        <summary>Voir les valeurs</summary>
+        <table>
+          <thead><tr><th>Semaine du</th><th>Total</th></tr></thead>
+          <tbody>{[...weeks].reverse().map((w) => <tr key={w.week}><td>{fmtFull(w.week)}</td><td>{format(w.value)}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
+/**
+ * Couleurs des séries superposées, toutes issues de la charte : rouge pour la série principale,
+ * graphite pour la comparaison, puis alerte et succès quand il en faut davantage.
+ */
+export const SERIES_COLORS = ['var(--sr-primary)', 'var(--sr-accent)', 'var(--sr-warning)', 'var(--sr-success)']
+
+export interface Series { key: string; label: string; color: string; dashed?: boolean; points: TrendPoint[] }
+
+/** Plusieurs courbes sur le même axe de temps (charge et 1RM, ou plusieurs exercices). */
+export function MultiTrend({ series, format, caption }: { series: Series[]; format: (v: number) => string; caption: string }) {
+  const all = series.flatMap((s) => s.points.map((p) => parseDate(p.date).getTime()))
+  const domain = [Math.min(...all), Math.max(...all)]
+  const many = series.some((s) => s.points.length > 30)
+  return (
+    <>
+      <div className="chart chart-tall" role="img" aria-label={caption}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart margin={margin}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="t" type="number" scale="time" domain={domain} allowDuplicatedCategory={false} tickFormatter={(t: number) => fmtShort(isoDate(new Date(t)))} minTickGap={32} {...axis} />
+            <YAxis dataKey="value" domain={['auto', 'auto']} width={52} tickFormatter={format} tickCount={5} {...axis} />
+            <Tooltip cursor={{ stroke: 'var(--muted)', strokeWidth: 1 }} isAnimationActive={false} content={({ active, payload }) => {
+              if (!active || !payload?.length) return null
+              const date = (payload[0]!.payload as TrendPoint).date
+              return (
+                <div className="tip">
+                  <span className="muted">{fmtFull(date)}</span>
+                  {payload.map((e) => <span key={String(e.name)} className="tip-row"><i style={{ background: e.color }} />{e.name} : <b className="num">{format(Number(e.value))}</b></span>)}
+                </div>
+              )
+            }} />
+            <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: 'var(--muted)' }} />
+            {series.map((s) => (
+              <Line key={s.key} name={s.label} data={s.points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))} dataKey="value" type="linear"
+                stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '6 4' : undefined} isAnimationActive={false}
+                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5 }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="table">
+        <summary>Voir les valeurs</summary>
+        <table>
+          <thead><tr><th>Date</th><th>Courbe</th><th>Valeur</th></tr></thead>
+          <tbody>{series.flatMap((s) => s.points.map((p) => ({ s, p }))).sort((a, b) => b.p.date.localeCompare(a.p.date)).map(({ s, p }) => (
+            <tr key={s.key + p.date}><td>{fmtFull(p.date)}</td><td>{s.label}</td><td>{format(p.value)}</td></tr>
+          ))}</tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
+/** Toile d'araignée : une branche par axe, période choisie en rouge, période précédente en graphite. */
+export function RadarWeb({ axes, current, previous, caption }: {
+  axes: string[]
+  current: number[]
+  previous?: number[]
+  caption: string
+}) {
+  const data = axes.map((name, i) => ({ name, current: current[i]!, previous: previous?.[i] ?? 0 }))
+  return (
+    <div className="chart chart-radar" role="img" aria-label={caption}>
+      <ResponsiveContainer width="100%" height="100%">
+        <RadarChart data={data} outerRadius="72%" margin={{ top: 8, right: 24, bottom: 8, left: 24 }}>
+          <PolarGrid stroke="var(--line)" />
+          <PolarAngleAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} />
+          {previous && <Radar name="Période précédente" dataKey="previous" stroke="var(--sr-accent)" strokeDasharray="6 4" fill="var(--sr-accent)" fillOpacity={0.08} isAnimationActive={false} />}
+          <Radar name="Période choisie" dataKey="current" stroke="var(--sr-primary)" strokeWidth={2} fill="var(--sr-primary)" fillOpacity={0.18} isAnimationActive={false} />
+          <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: 'var(--muted)' }} />
+        </RadarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+export const NoData = ({ children }: { children: string }) => <p className="muted">{children}</p>
+/** Barres empilées par semaine : une couleur par catégorie (qualités semaine par semaine). */
+export function WeekStack({ weeks, keys, caption }: {
+  weeks: ({ week: string } & Record<string, number | string>)[]
+  keys: { key: string; label: string; color: string }[]
+  caption: string
+}) {
+  return (
+    <div className="chart chart-tall" role="img" aria-label={caption}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={weeks} margin={margin}>
+          <CartesianGrid vertical={false} stroke="var(--line)" />
+          <XAxis dataKey="week" tickFormatter={(w: string) => fmtShort(w)} minTickGap={16} {...axis} />
+          <YAxis allowDecimals={false} width={28} {...axis} />
+          <Tooltip cursor={{ fill: 'var(--sr-surface-muted)' }} isAnimationActive={false} content={({ active, payload, label }) => {
+            if (!active || !payload?.length) return null
+            const rows = payload.filter((p) => Number(p.value) > 0)
+            return (
+              <div className="tip">
+                <b>Semaine du {fmtShort(String(label))}</b>
+                {rows.map((p) => <span key={String(p.dataKey)} className="muted">{p.name} : {p.value} séance{Number(p.value) > 1 ? 's' : ''}</span>)}
+              </div>
+            )
+          }} />
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+          {keys.map((k) => <Bar key={k.key} dataKey={k.key} name={k.label} stackId="s" fill={k.color} isAnimationActive={false} />)}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}

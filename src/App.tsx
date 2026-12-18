@@ -1,0 +1,115 @@
+import { CalendarDays, ChartLine, Play } from 'lucide-react'
+import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { ExercisePage } from './features/exercices/ExercisePage'
+import { LibraryPage } from './features/exercices/LibraryPage'
+import { HistoryPage } from './features/historique/HistoryPage'
+import { LogPage } from './features/historique/LogPage'
+import { MesoPage } from './features/programme/MesoPage'
+import { ProgramPage } from './features/programme/ProgramPage'
+import { SessionEditor } from './features/programme/SessionEditor'
+import { WeekPage } from './features/programme/WeekPage'
+import { SettingsPage } from './features/reglages/SettingsPage'
+import { SessionPage } from './features/seance/SessionPage'
+import { TodayPage } from './features/seance/TodayPage'
+import { StopwatchPage, TimerPage } from './features/timer/TimerPage'
+import { TimerRun } from './features/timer/TimerRun'
+import { RunPage } from './features/course/RunPage'
+import { ConfirmHost } from './ui'
+
+// Les graphiques pèsent lourd : chargés à la demande, mais mis en cache pour le hors-ligne.
+const AnalysisPage = lazy(() => import('./features/analyse/AnalysisPage'))
+
+// Exercices vit dans Programme, Historique dans Analyse : `also` allume l'onglet sur ces adresses.
+const TABS = [
+  // Le timer se lance depuis Séance, qui reste allumé sur ses pages.
+  { to: '/', label: 'Séance', Icon: Play, also: ['/timer'] as string[] },
+  { to: '/programme', label: 'Programme', Icon: CalendarDays, also: ['/programme'] },
+  { to: '/analyse', label: 'Analyse', Icon: ChartLine, also: ['/analyse', '/historique/'] },
+]
+
+function Shell() {
+  const { pathname } = useLocation()
+  // Pendant une séance, le bas de l'écran est réservé au chrono.
+  const inSession = pathname.startsWith('/seance/') || pathname === '/timer/run' || pathname === '/course'
+  useEffect(() => {
+    // Accolades nécessaires : les navigateurs récents renvoient une promesse, que React refuserait.
+    void window.scrollTo(0, 0)
+  }, [pathname])
+  return (
+    <>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<TodayPage />} />
+          <Route path="/seance/:logId" element={<SessionPage />} />
+          <Route path="/programme" element={<ProgramPage />} />
+          <Route path="/programme/cycle/:id" element={<MesoPage />} />
+          <Route path="/programme/semaine/:id" element={<WeekPage />} />
+          <Route path="/programme/seance/:id" element={<SessionEditor />} />
+          <Route path="/programme/exercices" element={<LibraryPage />} />
+          <Route path="/programme/exercices/:id" element={<ExercisePage />} />
+          <Route path="/exercices" element={<Navigate to="/programme/exercices" replace />} />
+          <Route path="/analyse/historique" element={<HistoryPage />} />
+          <Route path="/historique" element={<Navigate to="/analyse/historique" replace />} />
+          <Route path="/historique/:logId" element={<LogPage />} />
+          <Route path="/analyse" element={<AnalysisPage />} />
+          <Route path="/course" element={<RunPage />} />
+          <Route path="/timer" element={<TimerPage />} />
+          <Route path="/timer/chrono" element={<StopwatchPage />} />
+          <Route path="/timer/run" element={<TimerRun />} />
+          <Route path="/reglages" element={<SettingsPage />} />
+          <Route path="*" element={<TodayPage />} />
+        </Routes>
+      </Suspense>
+      {!inSession && (
+        <>
+          <UpdateBanner />
+          <nav className="tabs" aria-label="Navigation principale">
+            {TABS.map(({ to, label, Icon, also }) => (
+              <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || also.some((p) => pathname.startsWith(p)) ? 'active' : '')}>
+                <span><Icon size={20} /></span>{label}
+              </NavLink>
+            ))}
+          </nav>
+        </>
+      )}
+    </>
+  )
+}
+
+function UpdateBanner() {
+  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW()
+  if (!ready) return null
+  return (
+    <div className="update">
+      <span className="grow">Nouvelle version disponible.</span>
+      <button type="button" className="btn btn-primary" onClick={() => updateServiceWorker(true)}>Mettre à jour</button>
+    </div>
+  )
+}
+
+/** Dernier recours : jamais d'écran blanc, et les saisies déjà faites sont en base. */
+class Rescue extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false }
+  static getDerivedStateFromError = () => ({ failed: true })
+  override render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main className="page" style={{ paddingTop: 64 }}>
+        <h1>L’affichage a rencontré un problème</h1>
+        <p>Tes séries déjà saisies sont enregistrées sur l’appareil.</p>
+        <button type="button" className="btn btn-primary" onClick={() => { location.hash = '#/'; location.reload() }}>Relancer l’application</button>
+      </main>
+    )
+  }
+}
+
+export const App = () => (
+  <Rescue>
+    <HashRouter>
+      <Shell />
+      <ConfirmHost />
+    </HashRouter>
+  </Rescue>
+)

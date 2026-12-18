@@ -1,0 +1,179 @@
+{
+  "$description": "Sunrise · charte Signal (rouge signal et graphite). Valeurs contrôlées WCAG 2.2 AA.",
+  "color": {
+    "background": {
+      "$type": "color",
+      "$description": "Fond de l'appli (écran).",
+      "light": {
+        "$value": "#F5F5F4"
+      },
+      "dark": {
+        "$value": "#0E0E0F"
+      }
+    },
+    "surface": {
+      "$type": "color",
+      "$description": "Cartes, feuilles, modales, champs.",
+      "light": {
+        "$value": "#FFFFFF"
+      },
+      "dark": {
+        "$value": "#18181A"
+      }
+    },
+    "surface-muted": {
+      "$type": "color",
+      "$description": "Zones en retrait : lignes alternées, skeletons, onglets inactifs.",
+      "light": {
+        "$value": "#EDEDEB"
+      },
+      "dark": {
+        "$value": "#222225"
+      }
+    },
+    "border": {
+      "$type": "color",
+      "$description": "Bordures, séparateurs, piste des barres de progression.",
+      "light": {
+        "$value": "#DEDEDC"
+      },
+      "dark": {
+        "$value": "#2A2A2D"
+      }
+    },
+    "text": {
+      "$type": "color",
+      "$description": "Texte principal, titres, chiffres clés.",
+      "light": {
+        "$value": "#141414"
+      },
+      "dark": {
+        "$value": "#F4F4F2"
+      }
+    },
+    "text-muted": {
+      "$type": "color",
+      "$description": "Texte secondaire : légendes, unités, labels, dates.",
+      "light": {
+        "$value": "#555555"
+      },
+      "dark": {
+        "$value": "#A6A6A6"
+      }
+    },
+    "primary": {
+      "$type": "color",
+      "$description": "Couleur de marque (rouge signal). Bouton principal, onglet actif, record, astre du logo. Une seule action primaire par écran.",
+      "light": {
+        "$value": "#E1261C"
+      },
+      "dark": {
+        "$value": "#FF4D3D"
+      }
+    },
+    "primary-hover": {
+      "$type": "color",
+      "$description": "Survol et appui du bouton principal.",
+      "light": {
+        "$value": "#C62119"
+      },
+      "dark": {
+        "$value": "#FF695C"
+      }
+    },
+    "on-primary": {
+      "$type": "color",
+      "$description": "Texte et icônes posés sur la couleur primaire.",
+      "light": {
+        "$value": "#FFFFFF"
+      },
+      "dark": {
+        "$value": "#0E0E0F"
+      }
+    },
+    "primary-text": {
+      "$type": "color",
+      "$description": "Texte coloré en rouge (liens, valeur mise en avant). Contraste AA garanti.",
+      "light": {
+        "$value": "#DA251B"
+      },
+      "dark": {
+        "$value": "#FF4D3D"
+      }
+    },
+    "accent": {
+      "$type": "color",
+      "$description": "Graphite, la « ligne secondaire » du logo. Progression, données secondaires, boutons secondaires, puces.",
+      "light": {
+        "$value": "#3A3D42"
+      },
+      "dark": {
+        "$value": "#B8BCC4"
+      }
+    },
+    "success": {
+      "$type": "color",
+      "$description": "Objectif atteint, séance validée.",
+      "light": {
+        "$value": "#1C8046"
+      },
+      "dark": {
+        "$value": "#3DD68C"
+      }
+    },
+    "warning": {
+      "$type": "color",
+      "$description": "Attention : charge élevée, repos insuffisant.",
+      "light": {
+        "$value": "#AD5B00"
+      },
+      "dark": {
+        "$value": "#FFB23F"
+      }
+    },
+    "danger": {
+      "$type": "color",
+      "$description": "Erreurs et actions destructives. Toujours avec une icône et un texte, pour ne pas se confondre avec le rouge de marque.",
+      "light": {
+        "$value": "#B3123A"
+      },
+      "dark": {
+        "$value": "#FF7A9A"
+      }
+    }
+  },
+  "radius": {
+    "sm": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "pill": {
+      "$type": "dimension",
+      "$value": "999px"
+    },
+    "app-icon": {
+      "$type": "dimension",
+      "$value": "22.5%",
+      "$description": "Arrondi de l'icône d'appli, proportionnel à la taille."
+    }
+  },
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$value": [
+        "Inter",
+        "system-ui",
+        "sans-serif"
+      ],
+      "$description": "Titres en ExtraBold (800), texte en Regular/Medium. Chiffres tabulaires (font-variant-numeric: tabular-nums) pour les performances."
+    }
+  }
+}

@@ -1,0 +1,35 @@
+import { expect, it } from 'vitest'
+import { buildPhases, phaseAt, totalSeconds } from '../src/domain/timer'
+
+const t = (o: object) => ({ prepare: 0, steps: [{ id: 'a', name: 'Effort', seconds: 20 }], rest: 10, rounds: 1, roundRest: 0, cycles: 1, cycleRest: 0, cooldown: 0, ...o })
+
+it('déroule un Tabata : 8 × (20 s + 10 s), sans repos final', () => {
+  const p = buildPhases(t({ prepare: 10, rounds: 8 }))
+  expect(p.map((x) => x.kind).slice(0, 4)).toEqual(['prepare', 'work', 'rest', 'work'])
+  expect(p.filter((x) => x.kind === 'work')).toHaveLength(8)
+  expect(p.at(-1)!.kind).toBe('work')
+  expect(totalSeconds(p)).toBe(10 + 8 * 20 + 7 * 10)
+})
+
+it('enchaîne plusieurs étapes, rounds et cycles avec leurs repos', () => {
+  const p = buildPhases(t({ steps: [{ id: 'a', name: 'A', seconds: 30 }, { id: 'b', name: 'B', seconds: 30 }], rest: 15, rounds: 2, roundRest: 45, cycles: 2, cycleRest: 120, cooldown: 60 }))
+  expect(p.map((x) => `${x.kind}:${x.label}`)).toEqual([
+    'work:A', 'rest:Repos', 'work:B', 'roundRest:Repos entre rounds', 'work:A', 'rest:Repos', 'work:B', 'cycleRest:Repos entre cycles',
+    'work:A', 'rest:Repos', 'work:B', 'roundRest:Repos entre rounds', 'work:A', 'rest:Repos', 'work:B', 'cooldown:Récupération',
+  ])
+  expect(p[8]).toMatchObject({ round: 1, cycle: 2 })
+})
+
+it('trouve la phase en cours et le temps restant', () => {
+  const p = buildPhases(t({ rounds: 2 }))
+  expect(phaseAt(p, 0)).toEqual({ index: 0, left: 20 })
+  expect(phaseAt(p, 25)).toEqual({ index: 1, left: 5 })
+  expect(phaseAt(p, 50)).toBeNull()
+})
+
+it('attend « Fait » sur une étape à valider, puis enchaîne le repos', () => {
+  const p = buildPhases(t({ steps: [{ id: 'a', name: 'A', seconds: 20 }, { id: 'b', name: 'B', seconds: 0, manual: true }], rest: 30, rounds: 2 }))
+  expect(p.map((x) => `${x.kind}:${x.label}${x.manual ? '?' : ''}`)).toEqual(['work:A', 'rest:Repos', 'work:B?', 'rest:Repos', 'work:A', 'rest:Repos', 'work:B?'])
+  expect(phaseAt(p, 50)).toEqual({ index: 2, left: 0, waiting: true })
+  expect(phaseAt(p, 500)).toEqual({ index: 2, left: 0, waiting: true })
+})

@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "./sunrise-tokens.css";
+
+/* Tailwind v4 : expose les tokens en classes (bg-primary, text-text-muted, border-border…) */
+@theme inline {
+  --color-background: var(--sr-background);
+  --color-surface: var(--sr-surface);
+  --color-surface-muted: var(--sr-surface-muted);
+  --color-border: var(--sr-border);
+  --color-text: var(--sr-text);
+  --color-text-muted: var(--sr-text-muted);
+  --color-primary: var(--sr-primary);
+  --color-primary-hover: var(--sr-primary-hover);
+  --color-on-primary: var(--sr-on-primary);
+  --color-primary-text: var(--sr-primary-text);
+  --color-accent: var(--sr-accent);
+  --color-success: var(--sr-success);
+  --color-warning: var(--sr-warning);
+  --color-danger: var(--sr-danger);
+  --font-sans: var(--sr-font);
+}
