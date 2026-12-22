@@ -86,28 +86,63 @@ export function useRest(logId: string, sound: boolean) {
   return { seconds: Math.ceil(left / 1000), ratio: Math.min(1, left / active.total) }
 }
 
-/** Garde l'écran allumé pendant la séance, si le téléphone le permet. */
+/**
+ * Vidéo muette en boucle, invisible : sur iPhone, une appli web installée sur l'écran d'accueil
+ * n'obtient pas toujours le verrou d'écran (Wake Lock), mais une vidéo en lecture empêche la veille.
+ * Elle est lancée au premier geste (unlockAudio) puis suit les écrans qui doivent rester allumés.
+ */
+let video: HTMLVideoElement | null = null
+let wanted = 0
+function wakeVideo(): HTMLVideoElement {
+  if (video) return video
+  video = document.createElement('video')
+  video.src = `${import.meta.env.BASE_URL}wake.mp4`
+  video.muted = true
+  video.loop = true
+  video.playsInline = true
+  video.setAttribute('playsinline', '')
+  video.setAttribute('aria-hidden', 'true')
+  Object.assign(video.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', left: '0', bottom: '0' })
+  document.body.appendChild(video)
+  return video
+}
+const playVideo = () => void wakeVideo().play().catch(() => { /* refusée sans geste : le prochain geste la relance */ })
+
+/** À appeler dans un geste (toucher) : lance la vidéo anti-veille si un écran en a besoin. */
+export function primeWakeLock() {
+  if (wanted > 0) playVideo()
+}
+
+/** Garde l'écran allumé tant que `on` : verrou d'écran natif, redemandé s'il saute, plus la vidéo. */
 export function useWakeLock(on: boolean) {
   useEffect(() => {
-    if (!on || !('wakeLock' in navigator)) return
+    if (!on) return
+    wanted++
+    playVideo()
     let lock: WakeLockSentinel | null = null
     let alive = true
     const ask = async () => {
       if (document.visibilityState !== 'visible') return
+      if (video?.paused) playVideo()
+      if (!('wakeLock' in navigator) || (lock && !lock.released)) return
       try {
         const next = await navigator.wakeLock.request('screen')
-        if (alive) lock = next
-        else void next.release()
+        if (!alive) return void next.release()
+        lock = next
+        next.addEventListener('release', () => { if (alive) setTimeout(() => void ask(), 1000) })
       } catch {
-        /* Batterie faible ou refus : la séance fonctionne quand même. */
+        /* Batterie faible ou refus : la vidéo prend le relais. */
       }
     }
     void ask()
     document.addEventListener('visibilitychange', ask)
+    document.addEventListener('pointerdown', primeWakeLock)
     return () => {
       alive = false
       document.removeEventListener('visibilitychange', ask)
+      document.removeEventListener('pointerdown', primeWakeLock)
       void lock?.release()
+      if (--wanted === 0) video?.pause()
     }
   }, [on])
 }

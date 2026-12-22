@@ -5,9 +5,9 @@ import { formatLength, fromInput, maskTime, METRICS, toInput } from '../domain/m
 import type { DistanceUnit, MetricKey } from '../domain/types'
 import { BrandBar } from './BrandBar'
 
-export function Page({ title, back, action, brand, children }: { title?: ReactNode; back?: string; action?: ReactNode; brand?: boolean; children: ReactNode }) {
+export function Page({ title, back, action, brand, className, children }: { title?: ReactNode; back?: string; action?: ReactNode; brand?: boolean; className?: string; children: ReactNode }) {
   return (
-    <main className="page">
+    <main className={className ? `page ${className}` : 'page'}>
       {brand ? (
         // Onglets principaux : nom de l'onglet à gauche, logo, date et réglages à droite.
         <>

@@ -6,8 +6,6 @@ import { db } from '../../db/db'
 import { weeksOf } from '../../db/program'
 import { alive } from '../../db/repo'
 import { addDays, fmtShort, isoDate, parseDate } from '../../domain/dates'
-import { Empty, Page } from '../../ui'
-import { ProgramNav } from './ProgramPage'
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
@@ -24,11 +22,11 @@ const pct = (x: number) => `${(x * 100).toFixed(3)}%`
 interface Row { id: string; name: string; start: string; end: string; weeks: number; to: string }
 
 /**
- * Vue de l'année façon Gantt : un cycle par ligne, une barre du lundi de sa première semaine au
- * dimanche de la dernière. Les semaines hors cycle sont regroupées sur une ligne. Toucher une barre
- * ouvre le cycle.
+ * Vue de l'année façon Gantt, en tête de Programme > Planning (review du 22/12) : un cycle par ligne,
+ * une barre du lundi de sa première semaine au dimanche de la dernière. Les semaines hors cycle sont
+ * regroupées sur une ligne. Toucher une barre ouvre le cycle. Rien ne s'affiche sans aucun cycle.
  */
-export function YearPage() {
+export function YearGantt() {
   const today = isoDate()
   const [year, setYear] = useState(parseDate(today).getFullYear())
   const data = useLiveQuery(async () => {
@@ -53,18 +51,18 @@ export function YearPage() {
   const maxYear = Math.max(year, ...years)
   const thisYear = parseDate(today).getFullYear() === year
 
+  if (!data.rows.length && !data.loose.length) return null
   return (
-    <Page brand title="Programme">
-      <ProgramNav />
+    <section className="card gantt" aria-label={`Cycles de ${year}`}>
       <div className="year-head">
         <button type="button" className="icon-btn" aria-label="Année précédente" disabled={year <= minYear} onClick={() => setYear(year - 1)}><ChevronLeft size={22} /></button>
-        <h2 className="num">{year}</h2>
+        <h2>Année <span className="num">{year}</span></h2>
         <button type="button" className="icon-btn" aria-label="Année suivante" disabled={year >= maxYear} onClick={() => setYear(year + 1)}><ChevronRight size={22} /></button>
       </div>
       {!rows.length && !loose.length ? (
-        <Empty title={`Aucun cycle en ${year}`}><p>Crée un cycle dans Planning : il apparaîtra ici sur l’année.</p></Empty>
+        <p className="muted">Aucun cycle en {year}.</p>
       ) : (
-        <section className="card gantt" aria-label={`Cycles de ${year}`}>
+        <>
           <div className="gantt-row gantt-months" aria-hidden="true">
             <span className="gantt-label" />
             <span className="gantt-track">
@@ -102,9 +100,9 @@ export function YearPage() {
           )}
           {thisYear && <p className="muted small">Trait vertical : aujourd’hui ({fmtShort(today)}). Toucher une barre ouvre le cycle.</p>}
           {!thisYear && <p className="muted small">Toucher une barre ouvre le cycle.</p>}
-        </section>
+        </>
       )}
-    </Page>
+    </section>
   )
 }
 

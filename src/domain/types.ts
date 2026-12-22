@@ -127,6 +127,8 @@ export interface TimerStep {
   seconds: number
   /** Sans durée : le timer attend qu'on touche « Fait » avant de passer au repos. */
   manual?: boolean
+  /** Repos après cet exercice, en secondes, à la place du repos par défaut ; 0 = pas de repos. */
+  rest?: number
 }
 
 /**

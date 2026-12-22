@@ -7,10 +7,10 @@ import { alive, create, patch, remove, uid } from '../../db/repo'
 import { buildPhases, clock, totalSeconds } from '../../domain/timer'
 import type { IntervalTimer, SyncBase } from '../../domain/types'
 import { confirmAsk, MetricInput, Page, Sheet, Stepper, SubNav } from '../../ui'
-import { unlockAudio } from '../seance/rest'
+import { unlockAudio, useWakeLock } from '../seance/rest'
 import { lapWatch, pauseWatch, resetWatch, run, startRun, startWatch, useNow, watch, watchElapsed } from './store'
 
-export const TimerNav = () => <SubNav label="Type de timer" links={[{ to: '/timer', label: 'Fractionné' }, { to: '/timer/chrono', label: 'Chronomètre' }]} />
+export const TimerNav = () => <SubNav label="Type de timer" links={[{ to: '/timer', label: 'Rounds' }, { to: '/timer/chrono', label: 'Chronomètre' }]} />
 
 const short = (s: number) => (s < 60 ? `${s} s` : s % 60 ? clock(s).replace(/^0/, '') : `${s / 60} min`)
 
@@ -132,19 +132,34 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
       </div>
       <div className="card flat">
         <span className="legend">Exercices d’un round</span>
-        <p className="muted small">La coche remplace la durée par « Fait ? » : le timer attend ta validation avant le repos.</p>
-        {d.steps.map((s, i) => (
-          <div key={s.id} className="row">
-            <input className="input grow" aria-label={`Nom de l’exercice ${i + 1}`} value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} placeholder={`Exercice ${i + 1}`} />
-            {s.manual
-              ? <span className="input num time-input manual-tag">Fait ?</span>
-              : <MetricInput metric="duration" unit="m" label={`Durée de l’exercice ${i + 1}`} value={s.seconds || undefined} onChange={(v) => setStep(i, { seconds: Math.max(0, Math.round(v ?? 0)) })} className="input num time-input" />}
-            <button type="button" className="icon-btn check-toggle" aria-pressed={!!s.manual} aria-label={`Exercice ${i + 1} à valider par « Fait » au lieu d’une durée`} onClick={() => setStep(i, { manual: !s.manual })}><Check size={20} /></button>
-            <button type="button" className="icon-btn" aria-label="Retirer" disabled={d.steps.length === 1} onClick={() => set({ steps: d.steps.filter((_, j) => j !== i) })}><X size={20} /></button>
-          </div>
-        ))}
+        <p className="muted small">La coche remplace la durée par « Fait ? » : le timer attend ta validation avant le repos. Chaque repos se modifie ou se supprime.</p>
+        <TimeRow label="Repos par défaut" hint="Après chaque exercice qui n’a pas son propre repos, et entre deux rounds" value={d.rest} onChange={(rest) => set({ rest })} />
+        {d.steps.map((s, i) => {
+          const last = i === d.steps.length - 1
+          const rest = s.rest ?? d.rest
+          return (
+            <div key={s.id} className="step">
+              <div className="row">
+                <input className="input grow" aria-label={`Nom de l’exercice ${i + 1}`} value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} placeholder={`Exercice ${i + 1}`} />
+                {s.manual
+                  ? <span className="input num time-input manual-tag">Fait ?</span>
+                  : <MetricInput metric="duration" unit="m" label={`Durée de l’exercice ${i + 1}`} value={s.seconds || undefined} onChange={(v) => setStep(i, { seconds: Math.max(0, Math.round(v ?? 0)) })} className="input num time-input" />}
+                <button type="button" className="icon-btn check-toggle" aria-pressed={!!s.manual} aria-label={`Exercice ${i + 1} à valider par « Fait » au lieu d’une durée`} onClick={() => setStep(i, { manual: !s.manual })}><Check size={20} /></button>
+                <button type="button" className="icon-btn" aria-label={`Retirer l’exercice ${i + 1}`} disabled={d.steps.length === 1} onClick={() => set({ steps: d.steps.filter((_, j) => j !== i) })}><X size={20} /></button>
+              </div>
+              {!last && (rest > 0 ? (
+                <div className="row step-rest">
+                  <span className="grow">Repos{s.rest === undefined && <span className="muted small"> (par défaut)</span>}</span>
+                  <MetricInput metric="duration" unit="m" label={`Repos après l’exercice ${i + 1}`} value={rest} onChange={(v) => setStep(i, { rest: Math.max(0, Math.round(v ?? 0)) })} className="input num time-input" />
+                  <button type="button" className="icon-btn" aria-label={`Supprimer le repos après l’exercice ${i + 1}`} onClick={() => setStep(i, { rest: 0 })}><Trash2 size={18} /></button>
+                </div>
+              ) : (
+                <button type="button" className="btn btn-quiet step-add-rest" onClick={() => setStep(i, { rest: d.rest || 15 })}><Plus size={16} /> Ajouter un repos</button>
+              ))}
+            </div>
+          )
+        })}
         <button type="button" className="btn" onClick={() => set({ steps: [...d.steps, { id: uid(), name: '', seconds: 30 }] })}><Plus size={18} /> Ajouter un exercice</button>
-        <TimeRow label="Repos" hint="Entre deux exercices, et entre deux rounds par défaut" value={d.rest} onChange={(rest) => set({ rest })} />
       </div>
       <div className="card flat">
         <div className="time-row"><span className="grow"><b>Rounds</b><span className="muted small" style={{ display: 'block' }}>Un round = tous les exercices ci-dessus</span></span><Stepper label="Rounds" value={d.rounds} max={99} onChange={(rounds) => set({ rounds })} /></div>
@@ -182,8 +197,9 @@ export function StopwatchPage() {
   const elapsed = w ? watchElapsed(w, now) : 0
   const runningNow = !!w && !w.pausedAt
   const laps = w?.laps ?? []
+  useWakeLock(runningNow)
   return (
-    <Page title="Timer" back="/">
+    <Page title="Timer" back="/" className="watch-page">
       <TimerNav />
       <div className="watch">
         <strong className="num" aria-live="off">{fine(elapsed)}</strong>

@@ -25,7 +25,8 @@ export const PHASE_LABELS: Record<PhaseKind, string> = {
 type Settings = Pick<IntervalTimer, 'prepare' | 'steps' | 'rest' | 'rounds' | 'roundRest' | 'cycles' | 'cycleRest' | 'cooldown'>
 
 /**
- * Déroulé complet d'un timer fractionné. Entre deux étapes d'un round : `rest`. Entre deux rounds :
+ * Déroulé complet d'un timer fractionné. Entre deux étapes d'un round : le repos propre à l'étape
+ * (`step.rest`, 0 = aucun) ou, à défaut, `rest`. Entre deux rounds :
  * `roundRest`, ou `rest` s'il vaut 0 (Tabata : 20 s d'effort, 10 s de repos, 8 rounds). Entre deux
  * cycles : `cycleRest`, sinon le repos précédent. Les phases de 0 seconde sont omises ; jamais de
  * repos après le dernier effort, seulement la récupération.
@@ -45,7 +46,7 @@ export function buildPhases(t: Settings): Phase[] {
     for (let r = 1; r <= rounds; r++) {
       steps.forEach((step, i) => {
         add('work', step.seconds, r, c, step.name.trim() || PHASE_LABELS.work, !!step.manual)
-        if (i < steps.length - 1) add('rest', t.rest, r, c)
+        if (i < steps.length - 1) add('rest', step.rest ?? t.rest, r, c)
       })
       const lastRound = r === rounds
       const lastCycle = c === cycles

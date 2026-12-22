@@ -29,7 +29,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp4}'],
         globIgnores: ['**/*latin-ext*', '**/*vietnamese*'],
         navigateFallback: 'index.html',
       },

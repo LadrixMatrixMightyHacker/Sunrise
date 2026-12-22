@@ -8,8 +8,9 @@ import { alive } from '../../db/repo'
 import { addDays, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { Mesocycle, Week } from '../../domain/types'
 import { Empty, Page, Sheet, Stepper, SubNav } from '../../ui'
+import { YearGantt } from './YearGantt'
 
-export const ProgramNav = () => <SubNav label="Vue du programme" links={[{ to: '/programme', label: 'Planning' }, { to: '/programme/annee', label: 'Année' }, { to: '/programme/exercices', label: 'Exercices' }]} />
+export const ProgramNav = () => <SubNav label="Vue du programme" links={[{ to: '/programme', label: 'Planning' }, { to: '/programme/exercices', label: 'Exercices' }]} />
 
 export function WeekRows({ weeks, template }: { weeks: Week[]; template?: boolean }) {
   const current = mondayOf(isoDate())
@@ -68,6 +69,7 @@ export function ProgramPage() {
         </Empty>
       ) : (
         <>
+          <YearGantt />
           <div className="section-head">
             <h2>Cycles</h2>
             <button type="button" className="btn" onClick={() => setCreating(true)}><Plus size={18} /> Cycle</button>

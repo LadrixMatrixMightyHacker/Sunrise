@@ -33,3 +33,8 @@ it('attend « Fait » sur une étape à valider, puis enchaîne le repos', () =>
   expect(phaseAt(p, 50)).toEqual({ index: 2, left: 0, waiting: true })
   expect(phaseAt(p, 500)).toEqual({ index: 2, left: 0, waiting: true })
 })
+
+it('prend le repos propre à un exercice, ou aucun repos', () => {
+  const p = buildPhases(t({ steps: [{ id: 'a', name: 'A', seconds: 30, rest: 45 }, { id: 'b', name: 'B', seconds: 30, rest: 0 }, { id: 'c', name: 'C', seconds: 30 }, { id: 'd', name: 'D', seconds: 30 }], rest: 15 }))
+  expect(p.map((x) => `${x.kind}:${x.seconds}`)).toEqual(['work:30', 'rest:45', 'work:30', 'work:30', 'rest:15', 'work:30'])
+})
