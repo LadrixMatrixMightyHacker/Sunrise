@@ -92,11 +92,11 @@ export async function duplicateWeek(weekId: string, percent = 0, targetId?: stri
 
 /** Copie une séance ou un modèle vers une semaine, ou vers les modèles si weekId vaut null. */
 export async function copySession(source: PlannedSession, weekId: string | null, day: number) {
-  return create('plannedSessions', { weekId, name: source.name, day, order: Date.now(), note: source.note, items: copyItems(source.items) })
+  return create('plannedSessions', { weekId, name: source.name, day, order: Date.now(), note: source.note, items: copyItems(source.items), ...(source.test ? { test: true } : {}) })
 }
 
-export const addSession = (weekId: string | null, day: number, name: string) =>
-  create('plannedSessions', { weekId, name, day, order: Date.now(), note: '', items: [] })
+export const addSession = (weekId: string | null, day: number, name: string, test = false) =>
+  create('plannedSessions', { weekId, name, day, order: Date.now(), note: '', items: [], ...(test ? { test: true } : {}) })
 
 export async function deleteWeek(weekId: string) {
   await remove('plannedSessions', (await sessionsOf(weekId)).map((s) => s.id))
@@ -138,7 +138,7 @@ const setDraft = (log: SessionLog, item: PlannedItem, index: number, target: Val
 })
 
 /** Démarre une séance prévue, un modèle, une séance libre (sans argument) ou une séance test. */
-export async function startSession(planned?: PlannedSession, test = false): Promise<SessionLog> {
+export async function startSession(planned?: PlannedSession, test = planned?.test ?? false): Promise<SessionLog> {
   const log = await create('sessionLogs', {
     plannedSessionId: planned?.weekId ? planned.id : null,
     name: planned?.name ?? (test ? 'Séance test' : 'Séance libre'),

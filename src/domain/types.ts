@@ -87,6 +87,8 @@ export interface PlannedSession extends SyncBase {
   order: number
   note: string
   items: PlannedItem[]
+  /** Séance test : ses séries comptent comme « Max testé ». */
+  test?: boolean
 }
 
 /** Séance réalisée : `items` est une copie figée du prévu au moment du démarrage. */

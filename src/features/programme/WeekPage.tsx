@@ -1,4 +1,4 @@
-import { Copy, EllipsisVertical, Plus, Trash2 } from 'lucide-react'
+import { Copy, EllipsisVertical, Plus, Trash2, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -7,7 +7,7 @@ import { addSession, copySession, deleteWeek, duplicateWeek, emptyWeeksAfter, is
 import { alive, patch, remove } from '../../db/repo'
 import { addDays, DAYS, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { PlannedSession, Week } from '../../domain/types'
-import { Chip, confirmAsk, Page, Sheet } from '../../ui'
+import { Chip, confirmAsk, Page, Segmented, Sheet } from '../../ui'
 import { useLibrary } from '../../ui/data'
 import { TextField } from './TextField'
 
@@ -56,7 +56,7 @@ export function WeekPage() {
                     <div key={s.id} className="split">
                       <Link to={`/programme/seance/${s.id}`} className="item">
                         <span className="grow">
-                          <span style={{ display: 'block', fontWeight: 600 }}>{s.name}</span>
+                          <span style={{ display: 'block', fontWeight: 600 }}>{s.name}{s.test && <Trophy size={15} aria-label=" (séance test)" style={{ marginLeft: 6, verticalAlign: '-2px' }} />}</span>
                           <span className="muted small cut" style={{ display: 'block' }}>
                             {s.items.map((it) => library.byId.get(it.exerciseId)?.name).filter(Boolean).join(', ') || 'Aucun exercice'}
                           </span>
@@ -91,11 +91,16 @@ export function WeekPage() {
 
 function AddSessionSheet({ weekId, day, onClose, onDone }: { weekId: string; day: number; onClose: () => void; onDone: (id: string) => void }) {
   const [name, setName] = useState('')
+  const [test, setTest] = useState(false)
   const templates = useLiveQuery(async () => alive(await db.plannedSessions.toArray()).filter((s) => !s.weekId), []) ?? []
   return (
     <Sheet title={`Séance du ${DAYS[day]!.toLowerCase()}`} onClose={onClose}>
-      <form className="stack" onSubmit={async (e) => { e.preventDefault(); onDone((await addSession(weekId, day, name.trim() || 'Séance')).id) }}>
-        <label className="field"><span>Nom</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Force bas du corps" /></label>
+      <form className="stack" onSubmit={async (e) => { e.preventDefault(); onDone((await addSession(weekId, day, name.trim() || (test ? 'Test de max' : 'Séance'), test)).id) }}>
+        <label className="field"><span>Nom</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={test ? 'Ex. Test 1RM squat' : 'Ex. Force bas du corps'} /></label>
+        <div className="field">
+          <span>Type</span>
+          <Segmented label="Type de séance" value={test ? 'test' : 'normal'} options={[{ value: 'normal', label: 'Entraînement' }, { value: 'test', label: 'Test de max' }]} onChange={(v) => setTest(v === 'test')} />
+        </div>
         <button type="submit" className="btn btn-primary">Créer la séance</button>
       </form>
       {templates.length > 0 && (

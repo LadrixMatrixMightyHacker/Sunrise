@@ -185,6 +185,11 @@ export function startKeepingScreenOn() {
   keepScreenOn()
 }
 
+/**
+ * Safari n'accorde le droit de demander le verrou qu'à la fin du toucher (touchend, click) : un
+ * pointerdown ne suffit pas. On écoute donc les trois.
+ */
+const TOUCH_EVENTS = ['pointerdown', 'touchend', 'click'] as const
 const onTouch = () => { if (wanted > 0) keepScreenOn() }
 const onVisible = () => {
   if (wanted === 0 || document.visibilityState !== 'visible') return
@@ -197,13 +202,13 @@ export function useWakeLock(on: boolean) {
   useEffect(() => {
     if (!on) return
     if (++wanted === 1) {
-      document.addEventListener('pointerdown', onTouch, true)
+      for (const ev of TOUCH_EVENTS) document.addEventListener(ev, onTouch, true)
       document.addEventListener('visibilitychange', onVisible)
     }
     keepScreenOn()
     return () => {
       if (--wanted > 0) return
-      document.removeEventListener('pointerdown', onTouch, true)
+      for (const ev of TOUCH_EVENTS) document.removeEventListener(ev, onTouch, true)
       document.removeEventListener('visibilitychange', onVisible)
       void lock?.release()
       lock = null

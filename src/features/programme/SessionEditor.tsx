@@ -51,6 +51,12 @@ export function SessionEditor() {
           </label>
         )}
         <TextField label="Note (optionnel)" value={session.note} multiline onSave={(note) => patch('plannedSessions', id, { note })} />
+        <div className="field">
+          <span>Séance test (mesure des maxs)</span>
+          <Segmented label="Séance test" value={session.test ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
+            onChange={(v) => patch('plannedSessions', id, { test: v === 'on' })} />
+          {session.test && <p className="muted small">La plus lourde série réussie de chaque exercice devient son « Max testé », visible dans les records.</p>}
+        </div>
       </div>
 
       {session.items.length === 0 && <Empty title="Aucun exercice prévu"><p>Ajoute les exercices dans l’ordre de la séance.</p></Empty>}

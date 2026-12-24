@@ -39,7 +39,7 @@ export function TimerPage() {
   const byName = (a: IntervalTimer, b: IntervalTimer) => a.name.localeCompare(b.name, 'fr')
   const mine = timers.filter((t) => !t.builtin && !t.model).sort(byName)
   const models = timers.filter((t) => !t.builtin && t.model).sort(byName)
-  const launch = (t: IntervalTimer) => { unlockAudio(); primeTrack(); startKeepingScreenOn(); startRun(t); nav('/timer/run') }
+  const launch = (t: IntervalTimer) => { startKeepingScreenOn(); unlockAudio(); primeTrack(); startRun(t); nav('/timer/run') }
   const row = (t: IntervalTimer) => (
     <div key={t.id} className="split">
       <button type="button" className="item" onClick={() => setEditing({ timer: t })}>

@@ -36,7 +36,7 @@ export function TodayPage() {
   const open = planned.filter((s) => !runningIds.has(s.id))
   const todays = open.filter((s) => s.day === weekday(today))
   const others = open.filter((s) => s.day !== weekday(today))
-  const start = async (s?: PlannedSession, test = false) => { startKeepingScreenOn(); nav(`/seance/${(await startSession(s, test)).id}`) }
+  const start = async (s?: PlannedSession, test?: boolean) => { startKeepingScreenOn(); nav(`/seance/${(await startSession(s, test ?? s?.test)).id}`) }
 
   return (
     <Page brand title="Séance">
