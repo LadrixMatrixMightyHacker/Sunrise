@@ -31,18 +31,31 @@ let audio: AudioContext | null = null
 let out: AudioNode | null = null
 
 /**
- * Session audio « transient » (Safari 17 et plus) : les bips passent par-dessus la musique et la
- * baissent un instant au lieu de se mélanger dessous (review du 24/12 : trop faibles avec la musique).
+ * Session audio de l'iPhone (Safari 17 et plus) :
+ * - « ambient » au repos quand la vidéo de secours tourne (voir keepScreenOn) : son piste silencieuse
+ *   se mélange à la musique sans la couper ;
+ * - « transient » le temps d'un bip : il passe par-dessus la musique et la baisse un instant
+ *   (review du 24/12 : trop faibles avec la musique) ;
+ * - « playback » pendant la bande-son écran verrouillé du timer.
  */
-export function setAudioSession(type: 'transient' | 'playback' | 'auto') {
+type SessionType = 'transient' | 'playback' | 'ambient' | 'auto'
+let held: SessionType | null = null
+const applySession = (type: SessionType) => {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
   if (session) try { session.type = type } catch { /* type refusé : on garde celui du navigateur */ }
 }
+const baseSession = (): SessionType => held ?? (video && !video.paused ? 'ambient' : 'auto')
+/** Fixe la session (« playback » pendant la bande-son), ou revient au réglage de base avec null. */
+export function setAudioSession(type: 'playback' | null) {
+  held = type
+  applySession(baseSession())
+}
+let beepUntil = 0
+let beepTimer: ReturnType<typeof setTimeout> | undefined
 
 /** À appeler pendant un geste : les navigateurs refusent le son sinon. */
 export function unlockAudio() {
   try {
-    setAudioSession('transient')
     audio ??= new AudioContext()
     if (!out) {
       // Compresseur : bips plus forts sans saturer.
@@ -69,6 +82,13 @@ export function unlockAudio() {
  */
 export function tones(freqs: number[], length = 0.22) {
   if (!audio || !out) return
+  if (!held) {
+    // Le temps des bips, la musique baisse ; elle remonte juste après.
+    applySession('transient')
+    beepUntil = Math.max(beepUntil, Date.now() + freqs.length * (length + 0.06) * 1000 + 400)
+    clearTimeout(beepTimer)
+    beepTimer = setTimeout(() => { if (!held) applySession(baseSession()) }, beepUntil - Date.now())
+  }
   freqs.forEach((f, i) => {
     const t = audio!.currentTime + i * (length + 0.06)
     const osc = audio!.createOscillator()
@@ -124,11 +144,16 @@ export function useRest(logId: string, sound: boolean) {
  * Écran toujours allumé : tant que l'appli est ouverte (réglage « Écran toujours allumé », review du
  * 24/12), et en tout cas pendant une séance, un timer, le chronomètre ou une course.
  *
- * Sur iPhone, le verrou d'écran (Wake Lock) marche dans l'appli installée depuis iOS 18.4
- * (bugs.webkit.org/254545). Il n'est accordé qu'en réponse à un toucher, et iOS le rend dès que
- * l'appli passe en arrière-plan : on le redemande donc à chaque toucher tant qu'il manque. En plus,
- * une vidéo muette en boucle empêche la veille sur les iOS plus anciens. L'état de tout ça est
- * affiché dans Réglages, pour comprendre un écran qui se verrouille quand même.
+ * Deux moyens :
+ * - le verrou d'écran (Wake Lock), sur Android et sur iPhone à partir d'iOS 18.4. Dans l'appli
+ *   installée sur l'écran d'accueil, il ne marche pas avant iOS 18.4 (bugs.webkit.org/254545) : le
+ *   téléphone l'accorde mais se met quand même en veille ;
+ * - sinon, une petite vidéo de secours. Safari ne garde l'écran allumé que pour une vidéo qui a une
+ *   piste son, n'est pas muette et ne boucle pas (HTMLMediaElement::shouldDisableSleep dans WebKit).
+ *   Elle a donc une piste son silencieuse, et on la ramène au début avant la fin au lieu de la faire
+ *   boucler. La session audio « ambient » évite qu'elle coupe la musique.
+ * Les deux ne s'obtiennent qu'en réponse à un toucher : on les redemande à chaque toucher tant
+ * qu'ils manquent. L'état est affiché dans Réglages > Écran toujours allumé > Diagnostic.
  */
 let video: HTMLVideoElement | null = null
 let wanted = 0
@@ -139,35 +164,59 @@ type LockState = 'off' | 'asking' | 'held' | 'denied'
 let lockState: LockState = 'off'
 const lockSubs = new Set<() => void>()
 
-/** Journal lisible dans Réglages > Écran allumé. */
-export const wakeDiag = { requests: 0, grants: 0, releases: 0, lastError: '', lastGrant: 0, lastRelease: 0 }
+/** Journal lisible dans Réglages > Écran toujours allumé. */
+export const wakeDiag = { requests: 0, grants: 0, releases: 0, lastError: '', lastGrant: 0, lastRelease: 0, videoStarts: 0 }
 const bump = () => lockSubs.forEach((fn) => fn())
 const setLockState = (s: LockState) => { lockState = s; bump() }
 /** 'denied' : le téléphone a refusé (mode Économie d'énergie, par exemple). */
-export const useLockState = () => useSyncExternalStore((fn) => (lockSubs.add(fn), () => void lockSubs.delete(fn)), () => lockState)
+export const useLockState = () => useSyncExternalStore((fn) => (lockSubs.add(fn), () => void lockSubs.delete(fn)), effectiveState)
+/** Avec la vidéo de secours, l'écran est tenu tant qu'elle tourne. */
+const effectiveState = (): LockState => (useVideo ? (video && !video.paused ? 'held' : 'off') : lockState)
+
+const iosVersion = (): number[] | null => {
+  const m = /OS (\d+)[._](\d+)(?:[._](\d+))? like Mac OS X/.exec(navigator.userAgent)
+  return m ? m.slice(1).filter(Boolean).map(Number) : null
+}
+const standalone = () => (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
+/** Le verrou natif marche-t-il ici ? Non dans l'appli installée avant iOS 18.4. */
+const nativeWorks = () => {
+  if (!('wakeLock' in navigator)) return false
+  const ios = iosVersion()
+  if (!ios || !standalone()) return true
+  return ios[0]! > 18 || (ios[0] === 18 && (ios[1] ?? 0) >= 4)
+}
+let useVideo = false
 
 function wakeVideo(): HTMLVideoElement {
   if (video) return video
   video = document.createElement('video')
-  video.src = `${import.meta.env.BASE_URL}wake.mp4`
-  video.muted = true
-  video.defaultMuted = true
-  video.loop = true
+  video.src = `${import.meta.env.BASE_URL}wake-av.mp4`
   video.playsInline = true
-  video.setAttribute('muted', '')
   video.setAttribute('playsinline', '')
   video.setAttribute('webkit-playsinline', '')
   video.setAttribute('aria-hidden', 'true')
-  // Assez grande et dans l'écran : Safari met en pause les vidéos muettes qu'il juge invisibles.
+  video.setAttribute('title', 'Sunrise garde l’écran allumé')
+  video.preload = 'auto'
+  // Dans l'écran et pas masquée : pour une vidéo cachée, Safari laisse l'écran s'éteindre.
   Object.assign(video.style, { position: 'fixed', width: '8px', height: '8px', opacity: '0.02', pointerEvents: 'none', left: '0', bottom: '0', zIndex: '-1' })
-  for (const ev of ['play', 'pause', 'error', 'stalled']) video.addEventListener(ev, bump)
+  // Pas de boucle (une vidéo en boucle n'empêche pas la veille) : on revient au début avant la fin.
+  video.addEventListener('timeupdate', () => { if (video!.currentTime > 1) video!.currentTime = Math.random() * 0.5 })
+  video.addEventListener('ended', () => { void video!.play().catch(() => {}) })
+  video.addEventListener('play', () => { wakeDiag.videoStarts++; wakeDiag.lastError = ''; applySession(baseSession()); bump() })
+  for (const ev of ['pause', 'error', 'stalled']) video.addEventListener(ev, bump)
   document.body.appendChild(video)
   return video
 }
 const playVideo = () => {
+  if (!useVideo) return
   const v = wakeVideo()
   if (!v.paused) return
+  applySession('ambient') // avant de lancer le son, pour ne pas couper la musique
   v.play().catch((e: unknown) => { wakeDiag.lastError = `vidéo : ${errText(e)}`; bump() })
+}
+const stopVideo = () => {
+  video?.pause()
+  applySession(baseSession())
 }
 const errText = (e: unknown) => (e instanceof Error ? `${e.name} ${e.message}` : String(e))
 
@@ -176,8 +225,9 @@ const errText = (e: unknown) => (e instanceof Error ? `${e.name} ${e.message}` :
  * permet à l'iPhone de l'accorder. Sans effet si l'écran est déjà tenu.
  */
 export function keepScreenOn() {
+  useVideo ||= !nativeWorks()
   playVideo()
-  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return
+  if (useVideo || document.visibilityState !== 'visible') return
   if (lock && !lock.released) return
   // Une demande restée sans réponse plus de 2 s est abandonnée : la suivante repart.
   if (pending && Date.now() - pending < 2000) return
@@ -201,6 +251,8 @@ export function keepScreenOn() {
     pending = 0
     wakeDiag.lastError = errText(e)
     setLockState('denied')
+    // Verrou refusé : la vidéo de secours prend le relais au prochain toucher.
+    useVideo = true
   })
 }
 /** Un toucher vient de lancer une activité qui n'est pas encore affichée. */
@@ -237,7 +289,7 @@ export function useWakeLock(on: boolean) {
       document.removeEventListener('visibilitychange', onVisible)
       void lock?.release()
       lock = null
-      video?.pause()
+      stopVideo()
       setLockState('off')
     }
   }, [on])
@@ -245,19 +297,19 @@ export function useWakeLock(on: boolean) {
 
 /** Ce que voit l'appli, en clair, pour Réglages. */
 export function wakeReport(): string[] {
-  const ua = navigator.userAgent
-  const ios = /OS (\d+)[._](\d+)(?:[._](\d+))? like Mac OS X/.exec(ua)
-  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
+  const ios = iosVersion()
   const time = (t: number) => (t ? new Date(t).toLocaleTimeString('fr-FR') : 'jamais')
   const v = video
   return [
-    `iOS : ${ios ? ios.slice(1).filter(Boolean).join('.') : 'non détecté'}`,
-    `Appli installée (écran d’accueil) : ${standalone ? 'oui' : 'non'}`,
-    `Wake Lock disponible : ${'wakeLock' in navigator ? 'oui' : 'non'}`,
-    `État : ${{ off: 'pas tenu', asking: 'demande en cours', held: 'écran tenu', denied: 'refusé' }[lockState]}`,
+    `iOS : ${ios ? ios.join('.') : 'non détecté'}`,
+    `Appli installée (écran d’accueil) : ${standalone() ? 'oui' : 'non'}`,
+    `Wake Lock disponible : ${'wakeLock' in navigator ? 'oui' : 'non'}${'wakeLock' in navigator && !nativeWorks() ? ' (sans effet ici)' : ''}`,
+    `Moyen utilisé : ${useVideo ? 'vidéo de secours' : 'verrou natif'}`,
+    `Session audio : ${(navigator as Navigator & { audioSession?: { type: string } }).audioSession?.type ?? 'non gérée'}`,
+    `Verrou natif : ${{ off: 'pas tenu', asking: 'demande en cours', held: 'tenu', denied: 'refusé' }[lockState]}`,
     `Demandes ${wakeDiag.requests} · accordées ${wakeDiag.grants} · rendues ${wakeDiag.releases}`,
     `Dernier accord : ${time(wakeDiag.lastGrant)} · dernière perte : ${time(wakeDiag.lastRelease)}`,
-    `Vidéo de secours : ${!v ? 'pas lancée' : v.error ? `erreur ${v.error.code}` : v.paused ? 'en pause' : 'en lecture'}`,
+    `Vidéo de secours : ${!v ? 'pas lancée' : v.error ? `erreur ${v.error.code}` : v.paused ? 'en pause' : 'en lecture'}${v ? ` (lancée ${wakeDiag.videoStarts} fois)` : ''}`,
     `Dernière erreur : ${wakeDiag.lastError || 'aucune'}`,
   ]
 }
@@ -275,7 +327,6 @@ export function useWakeReport(): string[] {
 
 /** Bandeau affiché quand l'écran risque de se mettre en veille. */
 export function screenWarning(state: LockState): string | null {
-  if (!('wakeLock' in navigator)) return null
   if (state === 'denied') return 'Le téléphone refuse de garder l’écran allumé (mode Économie d’énergie ?). Touche l’écran pour réessayer, ou règle Verrouillage auto sur Jamais pendant la séance.'
   if (state === 'off') return 'Touche l’écran une fois pour qu’il reste allumé.'
   return null

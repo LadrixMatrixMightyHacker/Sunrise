@@ -419,8 +419,6 @@ td:last-child, th:last-child { text-align: right; }
 .gantt-row[data-state='now'] .gantt-bar { background: var(--ink); }
 .gantt-row[data-state='past'] .gantt-bar { opacity: 0.45; }
 .gantt-row[data-state='past'] .gantt-label { color: var(--muted); }
-.gantt-deload { position: absolute; top: 4px; bottom: 4px; background: repeating-linear-gradient(135deg, var(--surface) 0 2px, transparent 2px 4px); opacity: 0.85; pointer-events: none; }
-.gantt-row[data-state='past'] .gantt-deload { opacity: 0.6; }
 .gantt-today { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 
 /* Éditeur de timer : un exercice et le repos qui le suit. */

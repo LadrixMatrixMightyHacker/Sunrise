@@ -95,7 +95,7 @@ export function stopTrack() {
   }
   if (url) URL.revokeObjectURL(url)
   url = null
-  setAudioSession('transient')
+  setAudioSession(null)
 }
 
 export const trackPlaying = () => !!player && !!url && !player.paused

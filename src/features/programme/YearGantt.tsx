@@ -19,12 +19,12 @@ const yearPos = (iso: string, year: number) => {
 }
 const pct = (x: number) => `${(x * 100).toFixed(3)}%`
 
-interface Row { id: string; name: string; start: string; end: string; weeks: number; to: string; deloads: string[] }
+interface Row { id: string; name: string; start: string; end: string; weeks: number; to: string }
 
 /**
  * Vue de l'année façon Gantt, en tête de Programme > Planning (review du 22/12) : un cycle par ligne,
- * une barre du lundi de sa première semaine au dimanche de la dernière. Les semaines de décharge sont
- * hachurées dans la barre. Toucher une barre ouvre le cycle. Rien ne s'affiche sans aucun cycle.
+ * une barre du lundi de sa première semaine au dimanche de la dernière. Les décharges ne s'y voient
+ * pas : elles ne s'affichent que dans leur cycle. Toucher une barre ouvre le cycle. Rien ne s'affiche sans aucun cycle.
  */
 export function YearGantt() {
   const today = isoDate()
@@ -35,7 +35,7 @@ export function YearGantt() {
     for (const m of mesos) {
       const weeks = await weeksOf(m.id)
       if (!weeks.length) continue
-      rows.push({ id: m.id, name: m.name, start: weeks[0]!.startDate, end: addDays(weeks.at(-1)!.startDate, 6), weeks: weeks.length, to: `/programme/cycle/${m.id}`, deloads: weeks.filter((w) => w.deload).map((w) => w.startDate) })
+      rows.push({ id: m.id, name: m.name, start: weeks[0]!.startDate, end: addDays(weeks.at(-1)!.startDate, 6), weeks: weeks.length, to: `/programme/cycle/${m.id}` })
     }
     rows.sort((a, b) => a.start.localeCompare(b.start))
     return { rows }
@@ -79,10 +79,6 @@ export function YearGantt() {
                 <span className="gantt-track">
                   <Grid year={year} />
                   <span className="gantt-bar" style={{ left: pct(left), width: pct(width) }} />
-                  {r.deloads.map((d) => (
-                    <span key={d} className="gantt-deload" title="Décharge"
-                      style={{ left: pct(yearPos(d, year)), width: pct(Math.max(yearPos(addDays(d, 7), year) - yearPos(d, year), 0.004)) }} />
-                  ))}
                   {thisYear && <span className="gantt-today" style={{ left: pct(yearPos(today, year)) }} />}
                 </span>
               </Link>
