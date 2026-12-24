@@ -134,13 +134,15 @@ export async function deleteMesocycle(id: string) {
 
 const setDraft = (log: SessionLog, item: PlannedItem, index: number, target: Values, extra: boolean) => ({
   sessionLogId: log.id, itemId: item.id, exerciseId: item.exerciseId, index, date: log.date, target, actual: {}, done: false, doneAt: null, extra,
+  ...(log.test ? { test: true } : {}),
 })
 
-/** Démarre une séance prévue, un modèle, ou une séance libre (sans argument). */
-export async function startSession(planned?: PlannedSession): Promise<SessionLog> {
+/** Démarre une séance prévue, un modèle, une séance libre (sans argument) ou une séance test. */
+export async function startSession(planned?: PlannedSession, test = false): Promise<SessionLog> {
   const log = await create('sessionLogs', {
     plannedSessionId: planned?.weekId ? planned.id : null,
-    name: planned?.name ?? 'Séance libre',
+    name: planned?.name ?? (test ? 'Séance test' : 'Séance libre'),
+    ...(test ? { test: true } : {}),
     date: isoDate(),
     startedAt: Date.now(),
     finishedAt: null,

@@ -99,6 +99,8 @@ export interface SessionLog extends SyncBase {
   items: PlannedItem[]
   /** Course enregistrée au GPS : [latitude, longitude, horodatage ms]. */
   track?: [number, number, number][]
+  /** Séance test : sert à mesurer ses maxs (review du 24/12). */
+  test?: boolean
 }
 
 export interface SetLog extends SyncBase {
@@ -113,11 +115,15 @@ export interface SetLog extends SyncBase {
   doneAt: number | null
   /** Série ajoutée pendant la séance, hors programme. */
   extra: boolean
+  /** Série d'une séance test : sa charge compte comme « Max testé ». */
+  test?: boolean
 }
 
 export interface Settings extends SyncBase {
   formula: string
   restSound: boolean
+  /** Timer : bips même écran verrouillé (bande-son continue, qui met la musique en pause). */
+  lockSound?: boolean
 }
 
 /** Une étape d'effort d'un timer fractionné (ex. « Sac » 3 min). */
@@ -129,6 +135,8 @@ export interface TimerStep {
   manual?: boolean
   /** Repos après cet exercice, en secondes, à la place du repos par défaut ; 0 = pas de repos. */
   rest?: number
+  /** Exercice de la bibliothèque (Programme > Exercices) ; `name` en garde le nom. */
+  exerciseId?: string
 }
 
 /**

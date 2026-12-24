@@ -35,12 +35,6 @@ export function ExerciseSelect({ library, sets, value, onChange }: { library: Li
   const selected = library.byId.get(value)
   return (
     <div className="picker">
-      {selected && (
-        <div className="row picker-current">
-          <ExerciseIcon exercise={selected} color={library.colorOf(selected)} />
-          <span className="grow"><b>{selected.name}</b><span className="muted small" style={{ display: 'block' }}>{counts.get(selected.id)?.length ?? 0} séries réalisées</span></span>
-        </div>
-      )}
       <label className="search">
         <Search size={18} className="muted" />
         <input type="search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -55,6 +49,13 @@ export function ExerciseSelect({ library, sets, value, onChange }: { library: Li
         ))}
         {!shown.length && <p className="muted small">Aucun exercice ne correspond.</p>}
       </div>
+      {/* Exercice choisi, en bas de la fenêtre de choix (review du 24/12). */}
+      {selected && (
+        <div className="row picker-current">
+          <ExerciseIcon exercise={selected} color={library.colorOf(selected)} />
+          <span className="grow"><b>{selected.name}</b><span className="muted small" style={{ display: 'block' }}>{counts.get(selected.id)?.length ?? 0} séries réalisées</span></span>
+        </div>
+      )}
     </div>
   )
 }

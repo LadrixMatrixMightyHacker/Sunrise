@@ -1,4 +1,4 @@
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -95,6 +95,7 @@ export function SessionPage() {
         <div className="progress" role="progressbar" aria-label="Séries réalisées" aria-valuenow={done} aria-valuemin={0} aria-valuemax={ordered.length}>
           <i style={{ width: `${ordered.length ? (done / ordered.length) * 100 : 0}%` }} />
         </div>
+        {log.test && <p className="banner"><Trophy size={18} />Séance test : monte en charge par paliers sur 1 à 3 répétitions. La plus lourde série réussie devient ton « Max testé », visible dans les records et sur la fiche de l’exercice.</p>}
         {log.items.length === 0 && <Empty title="Séance vide"><p>Ajoute le premier exercice pour commencer la saisie.</p></Empty>}
         {log.items.map((item) => {
           const sets = ordered.filter((s) => s.itemId === item.id)

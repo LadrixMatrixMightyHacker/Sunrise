@@ -37,6 +37,7 @@ export interface RecordEntry {
 /** Records personnels d'un exercice, selon les champs réellement renseignés. */
 export function personalRecords(sets: SetLog[], formula: string): RecordEntry[] {
   const defs: { id: string; label: string; metric: MetricKey; better?: 'min'; pick: (s: SetLog) => number | null | undefined }[] = [
+    { id: 'tested', label: 'Max testé', metric: 'load', pick: (s) => (s.test ? s.actual.load : null) },
     { id: 'load', label: 'Charge max', metric: 'load', pick: (s) => s.actual.load },
     { id: 'e1rm', label: '1RM estimé', metric: 'load', pick: setOneRm(formula) },
     { id: 'reps', label: 'Répétitions max', metric: 'reps', pick: (s) => s.actual.reps },

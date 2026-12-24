@@ -1,4 +1,4 @@
-import { Check, Copy, Flag, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Check, ChevronRight, Copy, Flag, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -7,7 +7,11 @@ import { alive, create, patch, remove, uid } from '../../db/repo'
 import { buildPhases, clock, totalSeconds } from '../../domain/timer'
 import type { IntervalTimer, SyncBase } from '../../domain/types'
 import { confirmAsk, MetricInput, Page, Sheet, Stepper, SubNav } from '../../ui'
-import { unlockAudio, useWakeLock } from '../seance/rest'
+import { useLibrary } from '../../ui/data'
+import { ExerciseIcon } from '../../ui/icons'
+import { ExercisePicker } from '../exercices/ExerciseList'
+import { screenWarning, startKeepingScreenOn, unlockAudio, useLockState, useWakeLock } from '../seance/rest'
+import { primeTrack } from './track'
 import { lapWatch, pauseWatch, resetWatch, run, startRun, startWatch, useNow, watch, watchElapsed } from './store'
 
 export const TimerNav = () => <SubNav label="Type de timer" links={[{ to: '/timer', label: 'Rounds' }, { to: '/timer/chrono', label: 'Chronomètre' }]} />
@@ -35,7 +39,7 @@ export function TimerPage() {
   const byName = (a: IntervalTimer, b: IntervalTimer) => a.name.localeCompare(b.name, 'fr')
   const mine = timers.filter((t) => !t.builtin && !t.model).sort(byName)
   const models = timers.filter((t) => !t.builtin && t.model).sort(byName)
-  const launch = (t: IntervalTimer) => { unlockAudio(); startRun(t); nav('/timer/run') }
+  const launch = (t: IntervalTimer) => { unlockAudio(); primeTrack(); startKeepingScreenOn(); startRun(t); nav('/timer/run') }
   const row = (t: IntervalTimer) => (
     <div key={t.id} className="split">
       <button type="button" className="item" onClick={() => setEditing({ timer: t })}>
@@ -95,6 +99,8 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
   const [d, setD] = useState<Draft>(() => (timer ? draftOf(timer, builtin ? `${timer.name} (copie)` : timer.name) : from ? draftOf(from) : blank()))
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [picking, setPicking] = useState<number | null>(null)
+  const library = useLibrary()
   const set = (c: Partial<Draft>) => setD((x) => ({ ...x, ...c }))
   const setStep = (i: number, c: Partial<Draft['steps'][number]>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...c } : s)) })
   const total = totalSeconds(buildPhases(d))
@@ -103,6 +109,7 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
   const valid = () => {
     if (!d.name.trim()) return (setError(`Donne un nom au ${what}.`), false)
     if (!d.steps.some((s) => s.seconds > 0 || s.manual)) return (setError('Il faut au moins une étape d’effort, avec une durée ou à valider.'), false)
+    if (d.steps.some((s) => !s.name.trim())) return (setError('Choisis un exercice pour chaque étape, ou retire celles qui sont vides.'), false)
     setError('')
     return true
   }
@@ -133,14 +140,29 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
       <div className="card flat">
         <span className="legend">Exercices d’un round</span>
         <p className="muted small">La coche remplace la durée par « Fait ? » : le timer attend ta validation avant le repos. Chaque repos se modifie ou se supprime.</p>
-        <TimeRow label="Repos par défaut" hint="Après chaque exercice qui n’a pas son propre repos, et entre deux rounds" value={d.rest} onChange={(rest) => set({ rest })} />
+        {d.rest > 0 ? (
+          <div className="row">
+            <TimeRow label="Repos par défaut" hint="Après chaque exercice qui n’a pas son propre repos, et entre deux rounds" value={d.rest} onChange={(rest) => set({ rest })} />
+            <button type="button" className="icon-btn" aria-label="Retirer le repos par défaut" onClick={() => set({ rest: 0 })}><Trash2 size={18} /></button>
+          </div>
+        ) : (
+          <div className="row">
+            <span className="grow"><b>Pas de repos par défaut</b><span className="muted small" style={{ display: 'block' }}>Seuls les repos ajoutés sous un exercice comptent.</span></span>
+            <button type="button" className="btn btn-quiet" onClick={() => set({ rest: 15 })}><Plus size={16} /> Repos par défaut</button>
+          </div>
+        )}
         {d.steps.map((s, i) => {
           const last = i === d.steps.length - 1
           const rest = s.rest ?? d.rest
           return (
             <div key={s.id} className="step">
-              <div className="row">
-                <input className="input grow" aria-label={`Nom de l’exercice ${i + 1}`} value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} placeholder={`Exercice ${i + 1}`} />
+              <button type="button" className="input step-pick" onClick={() => setPicking(i)} aria-label={`Exercice ${i + 1} : ${s.name || 'à choisir'}. Changer d’exercice`}>
+                {s.exerciseId && library?.byId.get(s.exerciseId) ? <ExerciseIcon exercise={library.byId.get(s.exerciseId)!} color={library.colorOf(library.byId.get(s.exerciseId)!)} /> : null}
+                <span className="grow cut">{s.name || <span className="muted">Choisir un exercice</span>}</span>
+                <ChevronRight size={18} className="muted" />
+              </button>
+              <div className="row step-line">
+                <span className="grow muted small">Durée</span>
                 {s.manual
                   ? <span className="input num time-input manual-tag">Fait ?</span>
                   : <MetricInput metric="duration" unit="m" label={`Durée de l’exercice ${i + 1}`} value={s.seconds || undefined} onChange={(v) => setStep(i, { seconds: Math.max(0, Math.round(v ?? 0)) })} className="input num time-input" />}
@@ -159,7 +181,7 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
             </div>
           )
         })}
-        <button type="button" className="btn" onClick={() => set({ steps: [...d.steps, { id: uid(), name: '', seconds: 30 }] })}><Plus size={18} /> Ajouter un exercice</button>
+        <button type="button" className="btn" onClick={() => { set({ steps: [...d.steps, { id: uid(), name: '', seconds: 30 }] }); setPicking(d.steps.length) }}><Plus size={18} /> Ajouter un exercice</button>
       </div>
       <div className="card flat">
         <div className="time-row"><span className="grow"><b>Rounds</b><span className="muted small" style={{ display: 'block' }}>Un round = tous les exercices ci-dessus</span></span><Stepper label="Rounds" value={d.rounds} max={99} onChange={(rounds) => set({ rounds })} /></div>
@@ -183,6 +205,10 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
           }}><Trash2 size={18} /> Supprimer</button>
         )}
       </div>
+      {picking !== null && library && (
+        <ExercisePicker library={library} onClose={() => setPicking(null)}
+          onPick={(e) => { setStep(picking, { exerciseId: e.id, name: e.name }); setPicking(null) }} />
+      )}
     </Sheet>
   )
 }
@@ -198,9 +224,12 @@ export function StopwatchPage() {
   const runningNow = !!w && !w.pausedAt
   const laps = w?.laps ?? []
   useWakeLock(runningNow)
+  const lockState = useLockState()
+  const warning = runningNow ? screenWarning(lockState) : null
   return (
     <Page title="Timer" back="/" className="watch-page">
       <TimerNav />
+      {warning && <p className="banner">{warning}</p>}
       <div className="watch">
         <strong className="num" aria-live="off">{fine(elapsed)}</strong>
         {laps.length > 0 && <span className="muted num">Tour {laps.length + 1} : {fine(elapsed - (laps.at(-1) ?? 0))}</span>}
@@ -211,7 +240,7 @@ export function StopwatchPage() {
           : <button type="button" className="btn" disabled={!w} onClick={resetWatch}><RotateCcw size={18} /> Remettre à zéro</button>}
         {runningNow
           ? <button type="button" className="btn btn-primary" onClick={pauseWatch}><Pause size={18} /> Pause</button>
-          : <button type="button" className="btn btn-primary" onClick={startWatch}><Play size={18} /> {w ? 'Reprendre' : 'Démarrer'}</button>}
+          : <button type="button" className="btn btn-primary" onClick={() => { startKeepingScreenOn(); startWatch() }}><Play size={18} /> {w ? 'Reprendre' : 'Démarrer'}</button>}
       </div>
       {laps.length > 0 && (
         <table>

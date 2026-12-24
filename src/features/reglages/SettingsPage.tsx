@@ -32,6 +32,12 @@ export function SettingsPage() {
         <Segmented label="Son de fin de repos" value={settings.restSound ? 'on' : 'off'} options={[{ value: 'on', label: 'Avec son' }, { value: 'off', label: 'Sans son' }]}
           onChange={(v) => patch('settings', SETTINGS_ID, { restSound: v === 'on' })} />
       </section>
+      <section className="card">
+        <h2>Bips du timer écran verrouillé</h2>
+        <Segmented label="Bips du timer écran verrouillé" value={settings.lockSound ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
+          onChange={(v) => patch('settings', SETTINGS_ID, { lockSound: v === 'on' })} />
+        <p className="muted small">Écran verrouillé, une appli web ne peut plus déclencher de son. Avec « Oui », le timer joue une bande-son préparée d’avance (silences et bips) qui continue écran verrouillé. Contrepartie : l’iPhone met ta musique en pause pendant le timer. Avec « Non », l’écran reste allumé et les bips passent par-dessus la musique.</p>
+      </section>
       <SyncCard />
       <BackupCard />
       <CreditsCard />
@@ -263,6 +269,7 @@ function CreditsCard() {
         <dt>Police</dt>
         <dd>Inter (licence SIL Open Font).</dd>
       </dl>
+      <p className="muted small">Version {__APP_VERSION__}</p>
     </section>
   )
 }

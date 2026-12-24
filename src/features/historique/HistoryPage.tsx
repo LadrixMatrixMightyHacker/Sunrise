@@ -7,7 +7,8 @@ import { alive } from '../../db/repo'
 import { capitalize, fmtFull, fmtMonth, parseDate } from '../../domain/dates'
 import { doneLabel, formatLength, formatMetric, formatValues } from '../../domain/metrics'
 import { personalRecords } from '../../domain/stats'
-import type { SessionLog, SetLog } from '../../domain/types'
+import type { Exercise, SessionLog, SetLog } from '../../domain/types'
+import { ExerciseProgress } from '../../analyses/progress'
 import { Empty, Page, Segmented, SubNav } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
 import { ExerciseSelect } from '../../ui/ExerciseSelect'
@@ -38,7 +39,7 @@ export function HistoryPage() {
       {view === 'exercice' && data.logs.length > 0 && (
         <>
           <ExerciseSelect library={library} sets={doneSets} value={selected} onChange={(exercice) => setParams({ vue: 'exercice', exercice }, { replace: true })} />
-          <ByExercise sets={doneSets.filter((s) => s.exerciseId === selected)} logs={data.logs} unit={library.byId.get(selected)?.distanceUnit ?? 'm'} formula={settings.formula} />
+          <ByExercise sets={doneSets.filter((s) => s.exerciseId === selected)} logs={data.logs} exercise={library.byId.get(selected)} unit={library.byId.get(selected)?.distanceUnit ?? 'm'} formula={settings.formula} />
         </>
       )}
     </Page>
@@ -75,11 +76,12 @@ function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string
   ))
 }
 
-export function ByExercise({ sets, logs, unit, formula }: { sets: SetLog[]; logs: SessionLog[]; unit: 'm' | 'km'; formula: string }) {
+export function ByExercise({ sets, logs, unit, formula, exercise }: { sets: SetLog[]; logs: SessionLog[]; unit: 'm' | 'km'; formula: string; exercise?: Exercise }) {
   const records = personalRecords(sets, formula)
   const sessions = logs.map((log) => ({ log, sets: sets.filter((s) => s.sessionLogId === log.id).sort((a, b) => a.index - b.index) })).filter((x) => x.sets.length)
   return (
     <>
+      {exercise && sets.length > 0 && <section className="card"><h2>Progression</h2><ExerciseProgress exercise={exercise} sets={sets} /></section>}
       <div className="card figures">
         {records.map((r) => <div key={r.id} className="figure"><b>{formatMetric(r.metric, r.id === 'e1rm' ? Math.round(r.point.value * 10) / 10 : r.point.value, unit)}</b><span>{r.label}</span></div>)}
       </div>

@@ -38,3 +38,16 @@ it('prend le repos propre à un exercice, ou aucun repos', () => {
   const p = buildPhases(t({ steps: [{ id: 'a', name: 'A', seconds: 30, rest: 45 }, { id: 'b', name: 'B', seconds: 30, rest: 0 }, { id: 'c', name: 'C', seconds: 30 }, { id: 'd', name: 'D', seconds: 30 }], rest: 15 }))
   expect(p.map((x) => `${x.kind}:${x.seconds}`)).toEqual(['work:30', 'rest:45', 'work:30', 'work:30', 'rest:15', 'work:30'])
 })
+
+it('prépare la bande-son écran verrouillé : bips au bon moment, arrêt à « Fait ? »', async () => {
+  const { schedule, renderWav } = await import('../src/features/timer/track')
+  const p = buildPhases(t({ prepare: 5, rounds: 2 })) // 5 + 20 + 10 + 20
+  const s = schedule(p, 0)
+  expect(s.end).toBeCloseTo(56.2, 1)
+  expect(s.beeps.filter((b) => b.at === 5)).toHaveLength(1) // départ de l'effort
+  expect(s.beeps.some((b) => b.at === 2 && b.freq === 880)).toBe(true) // 3 s avant
+  expect(schedule(p, 30).beeps.every((b) => b.at >= 0)).toBe(true)
+  const manual = buildPhases(t({ steps: [{ id: 'a', name: 'A', seconds: 20 }, { id: 'b', name: 'B', seconds: 0, manual: true }] }))
+  expect(schedule(manual, 0).end).toBe(30)
+  expect(renderWav(s.beeps, s.end).size).toBe(44 + Math.ceil(56.2 * 8000))
+})

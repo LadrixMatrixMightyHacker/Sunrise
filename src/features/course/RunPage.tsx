@@ -7,7 +7,7 @@ import { cleanTrack, currentPace, GAP, runStats, thin, type Fix } from '../../do
 import { formatLength, formatNumber, formatTime } from '../../domain/metrics'
 import { confirmAsk, Chip, Page } from '../../ui'
 import { useLibrary } from '../../ui/data'
-import { useWakeLock } from '../seance/rest'
+import { screenWarning, startKeepingScreenOn, useLockState, useWakeLock } from '../seance/rest'
 import { RouteTrace } from './RouteTrace'
 
 /**
@@ -39,6 +39,7 @@ export function RunPage() {
   const [now, setNow] = useState(Date.now)
   const active = !!run && !run.pausedAt
   useWakeLock(!!run)
+  const lockState = useLockState()
 
   useEffect(() => {
     if (!active) return
@@ -70,7 +71,7 @@ export function RunPage() {
           <div className="wrap">{types.map((e) => <Chip key={e.id} on={type === e.id} onClick={() => setType(e.id)}>{e.name}</Chip>)}</div>
         </section>
         <p className="banner"><TriangleAlert size={18} />Garde l’écran allumé pendant la course : sur iPhone, une appli web ne reçoit plus la position écran verrouillé. Sunrise garde l’écran allumé et signale toute coupure.</p>
-        <button type="button" className="btn btn-primary validate" onClick={() => save({ exerciseId: type, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, fixes: [] })}><Play size={20} /> Démarrer la course</button>
+        <button type="button" className="btn btn-primary validate" onClick={() => { startKeepingScreenOn(); save({ exerciseId: type, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, fixes: [] }) }}><Play size={20} /> Démarrer la course</button>
       </Page>
     )
   }
@@ -113,6 +114,7 @@ export function RunPage() {
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      {screenWarning(lockState) && <p className="banner"><TriangleAlert size={18} />{screenWarning(lockState)}</p>}
       {!error && silent && <p className="banner"><MapPin size={18} />En attente du signal GPS…</p>}
       {stats.gaps > 0 && <p className="banner"><TriangleAlert size={18} />{stats.gaps} coupure{stats.gaps > 1 ? 's' : ''} du GPS (écran verrouillé ?) : reliée{stats.gaps > 1 ? 's' : ''} en ligne droite.</p>}
       {track.length > 1 && <section className="card"><RouteTrace track={track} /></section>}
@@ -125,7 +127,7 @@ export function RunPage() {
       <div className="dock run-dock">
         {active
           ? <button type="button" className="btn" onClick={() => save({ ...run, pausedAt: Date.now() })}><Pause size={20} /> Pause</button>
-          : <button type="button" className="btn" onClick={() => save({ ...run, pausedAt: null, pausedTotal: run.pausedTotal + Date.now() - run.pausedAt! })}><Play size={20} /> Reprendre</button>}
+          : <button type="button" className="btn" onClick={() => { startKeepingScreenOn(); save({ ...run, pausedAt: null, pausedTotal: run.pausedTotal + Date.now() - run.pausedAt! }) }}><Play size={20} /> Reprendre</button>}
         <button type="button" className="btn btn-primary" onClick={finish}><Square size={18} /> Terminer</button>
       </div>
       <p className="muted small">Durée totale depuis le départ : {formatLength(Date.now() - run.startedAt)}.</p>

@@ -79,6 +79,16 @@ function Shell() {
   )
 }
 
+/** Un timer, un chrono, une course ou un repos en cours : pas de rechargement surprise. */
+function activityRunning(): boolean {
+  try {
+    return ['sunrise-timer', 'sunrise-course', 'meso-repos'].some((k) => localStorage.getItem(k)) ||
+      !!JSON.parse(localStorage.getItem('sunrise-chrono') ?? 'null')?.startedAt && !JSON.parse(localStorage.getItem('sunrise-chrono')!).pausedAt
+  } catch {
+    return false
+  }
+}
+
 function UpdateBanner() {
   const { needRefresh: [ready], updateServiceWorker } = useRegisterSW({
     // Cherche aussi une nouvelle version au retour sur l'appli et toutes les heures, sans devoir la fermer.
@@ -89,6 +99,13 @@ function UpdateBanner() {
       setInterval(check, 60 * 60 * 1000)
     },
   })
+  const { pathname } = useLocation()
+  // Appliquée d'elle-même dès que rien n'est en cours (review du 24/12 : le bandeau passait inaperçu) ;
+  // pendant une séance, un timer ou une course, on attend et on propose le bouton.
+  const busy = pathname.startsWith('/seance/') || pathname === '/timer/run' || pathname === '/course' || activityRunning()
+  useEffect(() => {
+    if (ready && !busy) void updateServiceWorker(true)
+  }, [ready, busy, updateServiceWorker])
   if (!ready) return null
   return (
     <div className="update">

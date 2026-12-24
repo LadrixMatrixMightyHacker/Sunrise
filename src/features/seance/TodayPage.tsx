@@ -1,4 +1,4 @@
-import { Check, MapPin, Play, Timer } from 'lucide-react'
+import { Check, MapPin, Play, Timer, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -10,6 +10,7 @@ import { summarizeItem } from '../../domain/metrics'
 import type { PlannedSession } from '../../domain/types'
 import { Empty, Loader, Page, Sheet } from '../../ui'
 import { useToday } from '../../ui/BrandBar'
+import { startKeepingScreenOn } from './rest'
 import { useLibrary, type Library } from '../../ui/data'
 import { ExerciseIcon } from '../../ui/icons'
 
@@ -35,14 +36,15 @@ export function TodayPage() {
   const open = planned.filter((s) => !runningIds.has(s.id))
   const todays = open.filter((s) => s.day === weekday(today))
   const others = open.filter((s) => s.day !== weekday(today))
-  const start = async (s?: PlannedSession) => nav(`/seance/${(await startSession(s)).id}`)
+  const start = async (s?: PlannedSession, test = false) => { startKeepingScreenOn(); nav(`/seance/${(await startSession(s, test)).id}`) }
 
   return (
     <Page brand title="Séance">
-      <div className="watch-actions">
+      <div className="quick-actions">
         <button type="button" className="btn" onClick={() => start()}><Play size={18} /> Séance libre</button>
         <Link to="/timer" className="btn"><Timer size={18} /> Timer</Link>
         <Link to="/course" className="btn"><MapPin size={18} /> Course</Link>
+        <button type="button" className="btn" onClick={() => start(undefined, true)}><Trophy size={18} /> Test de max</button>
       </div>
       {running.map((l) => (
         <section key={l.id} className="card">
