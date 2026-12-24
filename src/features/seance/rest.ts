@@ -51,6 +51,7 @@ export function setAudioSession(type: 'playback' | null) {
   applySession(baseSession())
 }
 let beepUntil = 0
+let videoPausedForBeep = false
 let beepTimer: ReturnType<typeof setTimeout> | undefined
 
 /** À appeler pendant un geste : les navigateurs refusent le son sinon. */
@@ -83,14 +84,28 @@ export function unlockAudio() {
 export function tones(freqs: number[], length = 0.22) {
   if (!audio || !out) return
   if (!held) {
-    // Le temps des bips, la musique baisse ; elle remonte juste après.
+    // Le temps des bips, la musique baisse ; elle remonte juste après. La vidéo de secours (session
+    // « ambient ») est mise en pause pendant ce temps : changer de session pendant qu'elle tourne
+    // rendait les bips muets sur iPhone quand la musique jouait. Une seconde de pause ne laisse pas
+    // à l'écran le temps de s'éteindre.
+    if (video && !video.paused) { videoPausedForBeep = true; video.pause() }
     applySession('transient')
     beepUntil = Math.max(beepUntil, Date.now() + freqs.length * (length + 0.06) * 1000 + 400)
     clearTimeout(beepTimer)
-    beepTimer = setTimeout(() => { if (!held) applySession(baseSession()) }, beepUntil - Date.now())
+    beepTimer = setTimeout(() => {
+      if (held) return
+      if (videoPausedForBeep) {
+        videoPausedForBeep = false
+        if (wanted > 0 && video) { applySession('ambient'); void video.play().catch((e: unknown) => { wakeDiag.lastError = `vidéo : ${errText(e)}`; bump() }) }
+        else applySession(baseSession())
+      } else applySession(baseSession())
+    }, beepUntil - Date.now())
   }
+  // iOS peut suspendre le son (appel, autre appli audio) : on le relance avant de biper.
+  if (audio.state !== 'running') void audio.resume().catch(() => {})
+  wakeDiag.lastBeep = `${new Date().toLocaleTimeString('fr-FR')}, son ${audio.state}`
   freqs.forEach((f, i) => {
-    const t = audio!.currentTime + i * (length + 0.06)
+    const t = audio!.currentTime + 0.03 + i * (length + 0.06)
     const osc = audio!.createOscillator()
     const tone = audio!.createBiquadFilter()
     const gain = audio!.createGain()
@@ -165,13 +180,13 @@ let lockState: LockState = 'off'
 const lockSubs = new Set<() => void>()
 
 /** Journal lisible dans Réglages > Écran toujours allumé. */
-export const wakeDiag = { requests: 0, grants: 0, releases: 0, lastError: '', lastGrant: 0, lastRelease: 0, videoStarts: 0 }
+export const wakeDiag = { requests: 0, grants: 0, releases: 0, lastError: '', lastGrant: 0, lastRelease: 0, videoStarts: 0, lastBeep: '' }
 const bump = () => lockSubs.forEach((fn) => fn())
 const setLockState = (s: LockState) => { lockState = s; bump() }
 /** 'denied' : le téléphone a refusé (mode Économie d'énergie, par exemple). */
 export const useLockState = () => useSyncExternalStore((fn) => (lockSubs.add(fn), () => void lockSubs.delete(fn)), effectiveState)
 /** Avec la vidéo de secours, l'écran est tenu tant qu'elle tourne. */
-const effectiveState = (): LockState => (useVideo ? (video && !video.paused ? 'held' : 'off') : lockState)
+const effectiveState = (): LockState => (useVideo ? (video && (!video.paused || videoPausedForBeep) ? 'held' : 'off') : lockState)
 
 const iosVersion = (): number[] | null => {
   const m = /OS (\d+)[._](\d+)(?:[._](\d+))? like Mac OS X/.exec(navigator.userAgent)
@@ -267,7 +282,10 @@ export function startKeepingScreenOn() {
  * pointerdown ne suffit pas. On écoute donc les trois.
  */
 const TOUCH_EVENTS = ['pointerdown', 'touchend', 'click', 'keydown'] as const
-const onTouch = () => { if (wanted > 0) keepScreenOn() }
+const onTouch = () => {
+  if (audio && audio.state !== 'running') void audio.resume().catch(() => {})
+  if (wanted > 0) keepScreenOn()
+}
 const onVisible = () => {
   if (wanted === 0 || document.visibilityState !== 'visible') return
   playVideo()
@@ -310,6 +328,7 @@ export function wakeReport(): string[] {
     `Demandes ${wakeDiag.requests} · accordées ${wakeDiag.grants} · rendues ${wakeDiag.releases}`,
     `Dernier accord : ${time(wakeDiag.lastGrant)} · dernière perte : ${time(wakeDiag.lastRelease)}`,
     `Vidéo de secours : ${!v ? 'pas lancée' : v.error ? `erreur ${v.error.code}` : v.paused ? 'en pause' : 'en lecture'}${v ? ` (lancée ${wakeDiag.videoStarts} fois)` : ''}`,
+    `Son : ${audio ? audio.state : 'pas encore lancé'} · dernier bip : ${wakeDiag.lastBeep || 'aucun'}`,
     `Dernière erreur : ${wakeDiag.lastError || 'aucune'}`,
   ]
 }
