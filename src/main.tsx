@@ -13,6 +13,7 @@ startSync()
 // Version de démonstration (VITE_DEMO=1 au build) : fausses séances chargées au premier lancement.
 // Version normale : les fausses données d'une ancienne démo sont effacées une fois.
 void import('./db/loadDemo').then((m) => (import.meta.env.VITE_DEMO ? m.loadDemoOnce() : m.clearDemoIfAny()))
+  .then(() => import('./db/program')).then((m) => m.tidyLooseWeeks())
 initTheme()
 
 createRoot(document.getElementById('root')!).render(

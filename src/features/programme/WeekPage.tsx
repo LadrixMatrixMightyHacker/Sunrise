@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
-import { addSession, copySession, deleteWeek, duplicateWeek, emptyWeeksAfter, isTemplateWeek, sessionsOf } from '../../db/program'
+import { addDeload, addSession, copySession, moveWeekToCycle, deleteWeek, duplicateWeek, emptyWeeksAfter, isTemplateWeek, sessionsOf } from '../../db/program'
 import { alive, patch, remove } from '../../db/repo'
 import { addDays, DAYS, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { PlannedSession, Week } from '../../domain/types'
@@ -19,6 +19,7 @@ export function WeekPage() {
   const [menu, setMenu] = useState<PlannedSession | null>(null)
   const [duplicating, setDuplicating] = useState(false)
   const data = useLiveQuery(async () => ({ week: await db.weeks.get(id), sessions: await sessionsOf(id) }), [id])
+  const cycles = useLiveQuery(async () => alive(await db.mesocycles.toArray()).filter((m) => !m.template).sort((a, b) => a.name.localeCompare(b.name, 'fr')), []) ?? []
   if (!data?.week || !library) return null
   const { week, sessions } = data
   const isModel = isTemplateWeek(week)
@@ -79,7 +80,28 @@ export function WeekPage() {
             <input className="input" type="date" value={week.startDate} onChange={(e) => e.target.value && patch('weeks', id, { startDate: mondayOf(e.target.value) })} />
           </label>
         )}
+        {week.mesocycleId && (
+          <div className="field">
+            <span>Semaine de décharge</span>
+            <Segmented label="Semaine de décharge" value={week.deload ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
+              onChange={(v) => patch('weeks', id, { deload: v === 'on' })} />
+          </div>
+        )}
+        {!week.mesocycleId && cycles.length > 0 && (
+          <label className="field">
+            <span>Ranger dans le cycle</span>
+            <select className="input" value="" onChange={(e) => e.target.value && moveWeekToCycle(id, e.target.value)}>
+              <option value="">Choisir un cycle…</option>
+              {cycles.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>
+        )}
       </div>
+      {week.mesocycleId && !isModel && (
+        <button type="button" className="btn" onClick={async () => nav(`/programme/semaine/${(await addDeload(week.mesocycleId!, id)).id}`)}>
+          <Plus size={18} /> Insérer une décharge après cette semaine
+        </button>
+      )}
       <button type="button" className="btn btn-quiet btn-danger" onClick={del}><Trash2 size={18} /> Supprimer la semaine</button>
 
       {addDay !== null && <AddSessionSheet weekId={id} day={addDay} onClose={() => setAddDay(null)} onDone={(s) => nav(`/programme/seance/${s}`)} />}

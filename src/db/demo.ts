@@ -84,16 +84,19 @@ export function buildDemo(now = new Date()): DemoBackup {
   }
 
   // Autres cycles de l'année (semaines vides), pour la vue Année : deux passés, deux à venir,
-  // et deux semaines hors cycle entre deux blocs.
-  const cycle = (name: string, goal: string, from: number, count: number) => {
+  // avec des semaines de décharge (`deloads` : rang des décharges dans le cycle).
+  const cycle = (name: string, goal: string, from: number, count: number, deloads: number[] = []) => {
     const m = { ...base(created), id: id(), name, goal }
     mesocycles.push(m)
-    for (let i = 0; i < count; i++) weeks.push({ ...base(created), id: id(), mesocycleId: m.id, name: `Semaine ${i + 1}`, startDate: iso(plus(monday, (from + i) * 7)) })
+    let n = 0
+    for (let i = 0; i < count; i++) {
+      const deload = deloads.includes(i)
+      weeks.push({ ...base(created), id: id(), mesocycleId: m.id, name: deload ? 'Décharge' : `Semaine ${++n}`, startDate: iso(plus(monday, (from + i) * 7)), ...(deload ? { deload: true } : {}) })
+    }
   }
-  cycle('Base endurance', 'Courir 1 h sans s’arrêter', -24, 8)
-  cycle('Force et puissance', 'Squat à 120 kg', -14, 8)
-  for (const i of [-5, -4]) weeks.push({ ...base(created), id: id(), mesocycleId: null, name: i === -5 ? 'Semaine de décharge' : 'Semaine de reprise', startDate: iso(plus(monday, i * 7)) })
-  cycle('Préparation 10 km', '10 km sous 48 min', 4, 8)
+  cycle('Base endurance', 'Courir 1 h sans s’arrêter', -24, 8, [3])
+  cycle('Force et puissance', 'Squat à 120 kg', -14, 10, [4, 9])
+  cycle('Préparation 10 km', '10 km sous 48 min', 4, 8, [7])
   cycle('Bloc été', 'Entretien et trail', 20, 6)
 
   // Un timer et un modèle de timer à soi, pour montrer la page Timer.

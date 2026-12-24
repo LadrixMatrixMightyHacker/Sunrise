@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
-import { addWeek, copyMesocycle, deleteMesocycle, shiftMesocycle, weeksOf } from '../../db/program'
+import { addDeload, addWeek, copyMesocycle, deleteMesocycle, shiftMesocycle, weeksOf } from '../../db/program'
 import { patch } from '../../db/repo'
 import { confirmAsk, Page } from '../../ui'
 import { TextField } from './TextField'
@@ -52,10 +52,13 @@ export function MesoPage() {
       </div>
       <div className="section-head">
         <h2>Semaines</h2>
-        <button type="button" className="btn" onClick={() => addWeek(id)}><Plus size={18} /> Semaine</button>
+        <div className="row">
+          {!model && <button type="button" className="btn" onClick={() => addDeload(id)}><Plus size={16} /> Décharge</button>}
+          <button type="button" className="btn" onClick={() => addWeek(id)}><Plus size={16} /> Semaine</button>
+        </div>
       </div>
       {weeks.length > 0 && <WeekRows weeks={weeks} template={model} />}
-      <p className="muted small">Remplis la première semaine, puis duplique-la depuis sa page en ajustant les charges.</p>
+      <p className="muted small">Remplis la première semaine, puis duplique-la depuis sa page en ajustant les charges. Pour placer une décharge entre deux semaines, ouvre la semaine qui la précède.</p>
       {!model && <button type="button" className="btn" onClick={saveAsModel}><BookmarkPlus size={18} /> Enregistrer comme modèle</button>}
       <button type="button" className="btn btn-quiet btn-danger" onClick={del}><Trash2 size={18} /> {model ? 'Supprimer le modèle' : 'Supprimer le cycle'}</button>
       {using && <MesoForm fixed={meso} onClose={() => setUsing(false)} onDone={(c) => nav(`/programme/cycle/${c}`)} />}

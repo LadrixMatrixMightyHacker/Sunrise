@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { db } from '../../db/db'
-import { addSession, addWeek, copyMesocycle, createMesocycle, weeksOf } from '../../db/program'
+import { addSession, copyMesocycle, createMesocycle, weeksOf } from '../../db/program'
 import { alive } from '../../db/repo'
 import { addDays, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { Mesocycle, Week } from '../../domain/types'
@@ -26,7 +26,7 @@ export function WeekRows({ weeks, template }: { weeks: Week[]; template?: boolea
         return (
           <Link key={w.id} to={`/programme/semaine/${w.id}`} className="item">
             <span className="grow">
-              <span style={{ display: 'block', fontWeight: 600 }}>{w.name}</span>
+              <span style={{ display: 'block', fontWeight: 600 }}>{w.name}{w.deload && !/d[ée]charge/i.test(w.name) && <span className="badge" style={{ marginLeft: 8 }}>Décharge</span>}</span>
               <span className="muted small">{template ? '' : `${fmtWeek(w.startDate)}, `}{n ? `${n} séance${n > 1 ? 's' : ''}` : 'vide'}</span>
             </span>
             {!template && w.startDate === current && <span className="badge">En cours</span>}
@@ -55,7 +55,6 @@ export function ProgramPage() {
   }, [])
   if (!data) return null
   const { rows, loose, templates, models } = data
-  const newWeek = async () => nav(`/programme/semaine/${(await addWeek(null)).id}`)
   const current = mondayOf(isoDate())
 
   return (
@@ -63,9 +62,8 @@ export function ProgramPage() {
       <ProgramNav />
       {!rows.length && !loose.length ? (
         <Empty title="Aucune programmation pour l’instant">
-          <p>Commence par une semaine, ou planifie un cycle complet.</p>
-          <button type="button" className="btn btn-primary" onClick={newWeek}>Créer une semaine</button>
-          <button type="button" className="btn" onClick={() => setCreating(true)}>Créer un cycle</button>
+          <p>Planifie un cycle : ses semaines se remplissent ensuite une à une, décharges comprises.</p>
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Créer un cycle</button>
         </Empty>
       ) : (
         <>
@@ -112,11 +110,13 @@ export function ProgramPage() {
             </div>
           ) : <p className="muted">Depuis un cycle, « Enregistrer comme modèle » le garde ici pour le relancer plus tard à une autre date.</p>}
 
-          <div className="section-head">
-            <h2>Semaines hors cycle</h2>
-            <button type="button" className="btn" onClick={newWeek}><Plus size={18} /> Semaine</button>
-          </div>
-          {loose.length > 0 && <WeekRows weeks={loose} />}
+          {loose.length > 0 && (
+            <>
+              <div className="section-head"><h2>Semaines à ranger</h2></div>
+              <p className="muted small">Les semaines hors cycle n’existent plus. Ouvre chacune pour la ranger dans un cycle : ses séances la suivent.</p>
+              <WeekRows weeks={loose} />
+            </>
+          )}
         </>
       )}
 

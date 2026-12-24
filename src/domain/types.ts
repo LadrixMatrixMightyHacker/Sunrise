@@ -61,6 +61,8 @@ export interface Week extends SyncBase {
   name: string
   /** Lundi de la semaine, AAAA-MM-JJ. */
   startDate: string
+  /** Semaine de décharge, insérée dans un cycle (review du 24/12). */
+  deload?: boolean
 }
 
 export interface PlannedSet {

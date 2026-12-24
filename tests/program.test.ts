@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import { db } from '../src/db/db'
-import { addLogSet, copySession, copyMesocycle, createMesocycle, deleteMesocycle, duplicateWeek, emptyWeeksAfter, newItem, sessionsOf, shiftMesocycle, startSession, weeksOf } from '../src/db/program'
+import { addDeload, addLogSet, tidyLooseWeeks, copySession, copyMesocycle, createMesocycle, deleteMesocycle, duplicateWeek, emptyWeeksAfter, newItem, sessionsOf, shiftMesocycle, startSession, weeksOf } from '../src/db/program'
 import { alive, create, exportBackup, importBackup, patch } from '../src/db/repo'
 
 beforeEach(() => db.reset())
@@ -94,4 +94,23 @@ it('enregistre un cycle comme modèle, puis en crée un nouveau cycle daté', as
   expect(again.template).toBeUndefined()
   expect((await weeksOf(again.id)).map((w) => w.startDate)).toEqual(['2027-01-04', '2027-01-11'])
   expect(await sessionsOf((await weeksOf(again.id))[0]!.id)).toHaveLength(1)
+})
+
+it('insère une décharge dans un cycle et range les anciennes semaines hors cycle', async () => {
+  const meso = await createMesocycle('Bloc', '', '2026-01-05', 3)
+  const [w1] = await weeksOf(meso.id)
+  const deload = await addDeload(meso.id, w1!.id)
+  const weeks = await weeksOf(meso.id)
+  expect(weeks.map((w) => [w.name, w.startDate, !!w.deload])).toEqual([
+    ['Semaine 1', '2026-01-05', false], ['Décharge', '2026-01-12', true], ['Semaine 2', '2026-01-19', false], ['Semaine 3', '2026-01-26', false],
+  ])
+  expect(deload.mesocycleId).toBe(meso.id)
+  // Une ancienne semaine hors cycle, juste après le cycle, avec une séance : elle rejoint le cycle.
+  const loose = await create('weeks', { mesocycleId: null, name: 'Semaine de décharge', startDate: '2026-02-02' })
+  await create('plannedSessions', { weekId: loose.id, name: 'Footing', day: 0, order: 0, note: '', items: [] })
+  const far = await create('weeks', { mesocycleId: null, name: 'Isolée', startDate: '2026-06-01' })
+  await tidyLooseWeeks()
+  expect((await db.weeks.get(loose.id))).toMatchObject({ mesocycleId: meso.id, deload: true })
+  expect((await db.weeks.get(far.id))?.mesocycleId).toBeNull()
+  expect(await sessionsOf(loose.id)).toHaveLength(1)
 })

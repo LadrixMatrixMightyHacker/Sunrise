@@ -40,7 +40,7 @@ export async function addWeek(mesocycleId: string | null, name?: string) {
   const weeks = await weeksOf(mesocycleId)
   const last = weeks.at(-1)
   const startDate = last && mesocycleId ? addDays(last.startDate, 7) : mondayOf(isoDate())
-  return create('weeks', { mesocycleId, name: name ?? `Semaine ${weeks.length + 1}`, startDate })
+  return create('weeks', { mesocycleId, name: name ?? `Semaine ${weeks.filter((w) => !w.deload).length + 1}`, startDate })
 }
 
 export async function createMesocycle(name: string, goal: string, startDate: string, count: number) {
@@ -49,6 +49,44 @@ export async function createMesocycle(name: string, goal: string, startDate: str
   await createMany('weeks', Array.from({ length: count }, (_, i) => ({ mesocycleId: meso.id, name: `Semaine ${i + 1}`, startDate: addDays(monday, i * 7) })))
   return meso
 }
+
+/**
+ * Insère une semaine de décharge dans un cycle, juste après `afterId` (par défaut à la fin). Les
+ * semaines suivantes du cycle sont repoussées d'une semaine.
+ */
+export async function addDeload(mesocycleId: string, afterId?: string) {
+  const weeks = await weeksOf(mesocycleId)
+  const after = weeks.find((w) => w.id === afterId) ?? weeks.at(-1)
+  const startDate = after ? addDays(after.startDate, 7) : mondayOf(isoDate())
+  for (const w of weeks) if (w.startDate >= startDate) await patch('weeks', w.id, { startDate: addDays(w.startDate, 7) })
+  return create('weeks', { mesocycleId, name: 'Décharge', startDate, deload: true })
+}
+
+/**
+ * Les semaines hors cycle n'existent plus (review du 24/12) : celles d'avant sont rangées dans le
+ * cycle le plus proche (au plus 2 semaines d'écart). Leurs séances suivent, rien n'est perdu.
+ * Une semaine qu'aucun cycle ne touche reste à ranger à la main, dans Planning.
+ */
+export async function tidyLooseWeeks() {
+  const loose = await weeksOf(null)
+  if (!loose.length) return
+  const mesos = alive(await db.mesocycles.toArray()).filter((m) => !m.template)
+  const spans = (await Promise.all(mesos.map(async (m) => {
+    const ws = await weeksOf(m.id)
+    return ws.length ? { id: m.id, start: ws[0]!.startDate, end: ws.at(-1)!.startDate } : null
+  }))).filter((s) => s !== null)
+  const gap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / (7 * 86400000)
+  for (const w of loose) {
+    const best = spans
+      .map((s) => ({ id: s.id, d: w.startDate < s.start ? gap(w.startDate, s.start) : w.startDate > s.end ? gap(w.startDate, s.end) : 0 }))
+      .sort((a, b) => a.d - b.d)[0]
+    if (!best || best.d > 2) continue
+    await patch('weeks', w.id, { mesocycleId: best.id, ...(/d[ée]charge/i.test(w.name) ? { deload: true } : {}) })
+  }
+}
+
+/** Range une semaine dans un cycle. */
+export const moveWeekToCycle = (weekId: string, mesocycleId: string) => patch('weeks', weekId, { mesocycleId })
 
 /** Décale toutes les semaines pour que la première commence à la date donnée. */
 export async function shiftMesocycle(mesocycleId: string, startDate: string) {
@@ -80,12 +118,12 @@ export async function duplicateWeek(weekId: string, percent = 0, targetId?: stri
   const last = siblings.at(-1) ?? week
   const copy = (targetId ? await db.weeks.get(targetId) : undefined) ?? (await create('weeks', {
     mesocycleId: week.mesocycleId,
-    name: `Semaine ${siblings.length + 1}`,
+    name: `Semaine ${siblings.filter((w) => !w.deload).length + 1}`,
     startDate: addDays(last.startDate, 7),
   }))
   const sessions = await sessionsOf(weekId)
   await createMany('plannedSessions', sessions.map((s) => ({
-    weekId: copy.id, name: s.name, day: s.day, order: s.order, note: s.note, items: copyItems(s.items, 1 + percent / 100),
+    weekId: copy.id, name: s.name, day: s.day, order: s.order, note: s.note, items: copyItems(s.items, 1 + percent / 100), ...(s.test ? { test: true } : {}),
   })))
   return copy
 }

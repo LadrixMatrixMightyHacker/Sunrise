@@ -19,12 +19,12 @@ const yearPos = (iso: string, year: number) => {
 }
 const pct = (x: number) => `${(x * 100).toFixed(3)}%`
 
-interface Row { id: string; name: string; start: string; end: string; weeks: number; to: string }
+interface Row { id: string; name: string; start: string; end: string; weeks: number; to: string; deloads: string[] }
 
 /**
  * Vue de l'année façon Gantt, en tête de Programme > Planning (review du 22/12) : un cycle par ligne,
- * une barre du lundi de sa première semaine au dimanche de la dernière. Les semaines hors cycle sont
- * regroupées sur une ligne. Toucher une barre ouvre le cycle. Rien ne s'affiche sans aucun cycle.
+ * une barre du lundi de sa première semaine au dimanche de la dernière. Les semaines de décharge sont
+ * hachurées dans la barre. Toucher une barre ouvre le cycle. Rien ne s'affiche sans aucun cycle.
  */
 export function YearGantt() {
   const today = isoDate()
@@ -35,23 +35,22 @@ export function YearGantt() {
     for (const m of mesos) {
       const weeks = await weeksOf(m.id)
       if (!weeks.length) continue
-      rows.push({ id: m.id, name: m.name, start: weeks[0]!.startDate, end: addDays(weeks.at(-1)!.startDate, 6), weeks: weeks.length, to: `/programme/cycle/${m.id}` })
+      rows.push({ id: m.id, name: m.name, start: weeks[0]!.startDate, end: addDays(weeks.at(-1)!.startDate, 6), weeks: weeks.length, to: `/programme/cycle/${m.id}`, deloads: weeks.filter((w) => w.deload).map((w) => w.startDate) })
     }
     rows.sort((a, b) => a.start.localeCompare(b.start))
-    return { rows, loose: await weeksOf(null) }
+    return { rows }
   }, [])
   if (!data) return null
 
   const y0 = `${year}-01-01`
   const y1 = `${year}-12-31`
   const rows = data.rows.filter((r) => r.end >= y0 && r.start <= y1)
-  const loose = data.loose.filter((w) => addDays(w.startDate, 6) >= y0 && w.startDate <= y1)
-  const years = [...data.rows.flatMap((r) => [r.start, r.end]), ...data.loose.map((w) => w.startDate)].map((d) => parseDate(d).getFullYear())
+  const years = [...data.rows.flatMap((r) => [r.start, r.end])].map((d) => parseDate(d).getFullYear())
   const minYear = Math.min(year, ...years)
   const maxYear = Math.max(year, ...years)
   const thisYear = parseDate(today).getFullYear() === year
 
-  if (!data.rows.length && !data.loose.length) return null
+  if (!data.rows.length) return null
   return (
     <section className="card gantt" aria-label={`Cycles de ${year}`}>
       <div className="year-head">
@@ -59,7 +58,7 @@ export function YearGantt() {
         <h2>Année <span className="num">{year}</span></h2>
         <button type="button" className="icon-btn" aria-label="Année suivante" disabled={year >= maxYear} onClick={() => setYear(year + 1)}><ChevronRight size={22} /></button>
       </div>
-      {!rows.length && !loose.length ? (
+      {!rows.length ? (
         <p className="muted">Aucun cycle en {year}.</p>
       ) : (
         <>
@@ -80,24 +79,15 @@ export function YearGantt() {
                 <span className="gantt-track">
                   <Grid year={year} />
                   <span className="gantt-bar" style={{ left: pct(left), width: pct(width) }} />
+                  {r.deloads.map((d) => (
+                    <span key={d} className="gantt-deload" title="Décharge"
+                      style={{ left: pct(yearPos(d, year)), width: pct(Math.max(yearPos(addDays(d, 7), year) - yearPos(d, year), 0.004)) }} />
+                  ))}
                   {thisYear && <span className="gantt-today" style={{ left: pct(yearPos(today, year)) }} />}
                 </span>
               </Link>
             )
           })}
-          {loose.length > 0 && (
-            <div className="gantt-row" data-state="loose">
-              <span className="gantt-label">Hors cycle</span>
-              <span className="gantt-track">
-                <Grid year={year} />
-                {loose.map((w) => (
-                  <Link key={w.id} to={`/programme/semaine/${w.id}`} className="gantt-bar gantt-week" aria-label={`${w.name}, semaine du ${fmtShort(w.startDate)}`}
-                    style={{ left: pct(yearPos(w.startDate, year)), width: pct(Math.max(yearPos(addDays(w.startDate, 7), year) - yearPos(w.startDate, year), 0.006)) }} />
-                ))}
-                {thisYear && <span className="gantt-today" style={{ left: pct(yearPos(today, year)) }} />}
-              </span>
-            </div>
-          )}
           {thisYear && <p className="muted small">Trait vertical : aujourd’hui ({fmtShort(today)}). Toucher une barre ouvre le cycle.</p>}
           {!thisYear && <p className="muted small">Toucher une barre ouvre le cycle.</p>}
         </>
