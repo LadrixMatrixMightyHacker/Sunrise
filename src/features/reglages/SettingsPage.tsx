@@ -9,6 +9,7 @@ import { confirmAsk, Page, Segmented } from '../../ui'
 import { useSettings } from '../../ui/data'
 import { setTheme, useTheme } from '../../ui/theme'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
+import { useWakeReport } from '../seance/rest'
 
 export function SettingsPage() {
   const settings = useSettings()
@@ -32,6 +33,7 @@ export function SettingsPage() {
         <Segmented label="Son de fin de repos" value={settings.restSound ? 'on' : 'off'} options={[{ value: 'on', label: 'Avec son' }, { value: 'off', label: 'Sans son' }]}
           onChange={(v) => patch('settings', SETTINGS_ID, { restSound: v === 'on' })} />
       </section>
+      <ScreenCard keepAwake={settings.keepAwake !== false} />
       <section className="card">
         <h2>Bips du timer écran verrouillé</h2>
         <Segmented label="Bips du timer écran verrouillé" value={settings.lockSound ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
@@ -270,6 +272,25 @@ function CreditsCard() {
         <dd>Inter (licence SIL Open Font).</dd>
       </dl>
       <p className="muted small">Version {__APP_VERSION__}</p>
+    </section>
+  )
+}
+
+/** Écran toujours allumé, et ce que voit l'appli quand l'écran se verrouille quand même. */
+function ScreenCard({ keepAwake }: { keepAwake: boolean }) {
+  const report = useWakeReport()
+  const [copied, setCopied] = useState(false)
+  return (
+    <section className="card">
+      <h2>Écran toujours allumé</h2>
+      <Segmented label="Écran toujours allumé" value={keepAwake ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
+        onChange={(v) => patch('settings', SETTINGS_ID, { keepAwake: v === 'on' })} />
+      <p className="muted small">Avec « Oui », l’écran ne se met pas en veille tant que Sunrise est ouverte. Sinon, seulement pendant une séance, un chrono ou une course.</p>
+      <details>
+        <summary>Diagnostic</summary>
+        <pre className="diag">{report.join('\n')}</pre>
+        <button type="button" className="btn" onClick={() => { void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true)) }}>{copied ? 'Copié' : 'Copier le diagnostic'}</button>
+      </details>
     </section>
   )
 }

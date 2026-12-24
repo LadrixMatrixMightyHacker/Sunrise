@@ -17,6 +17,8 @@ import { StopwatchPage, TimerPage } from './features/timer/TimerPage'
 import { TimerRun } from './features/timer/TimerRun'
 import { RunPage } from './features/course/RunPage'
 import { ConfirmHost } from './ui'
+import { useSettings } from './ui/data'
+import { useWakeLock } from './features/seance/rest'
 
 // Les graphiques pèsent lourd : chargés à la demande, mais mis en cache pour le hors-ligne.
 const AnalysisPage = lazy(() => import('./features/analyse/AnalysisPage'))
@@ -33,6 +35,8 @@ function Shell() {
   const { pathname } = useLocation()
   // Pendant une séance, le bas de l'écran est réservé au chrono.
   const inSession = pathname.startsWith('/seance/') || pathname === '/timer/run' || pathname === '/course'
+  // Écran allumé tant que l'appli est ouverte, sauf si on le coupe dans Réglages.
+  useWakeLock(useSettings().keepAwake !== false)
   useEffect(() => {
     // Accolades nécessaires : les navigateurs récents renvoient une promesse, que React refuserait.
     void window.scrollTo(0, 0)

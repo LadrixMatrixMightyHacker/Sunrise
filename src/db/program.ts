@@ -123,18 +123,23 @@ export async function duplicateWeek(weekId: string, percent = 0, targetId?: stri
   }))
   const sessions = await sessionsOf(weekId)
   await createMany('plannedSessions', sessions.map((s) => ({
-    weekId: copy.id, name: s.name, day: s.day, order: s.order, note: s.note, items: copyItems(s.items, 1 + percent / 100), ...(s.test ? { test: true } : {}),
+    weekId: copy.id, name: s.name, day: s.day, order: s.order, note: s.note, items: copyItems(s.items, 1 + percent / 100), ...(s.test ? { test: true } : {}), ...(s.deload ? { deload: true } : {}),
   })))
   return copy
 }
 
 /** Copie une séance ou un modèle vers une semaine, ou vers les modèles si weekId vaut null. */
 export async function copySession(source: PlannedSession, weekId: string | null, day: number) {
-  return create('plannedSessions', { weekId, name: source.name, day, order: Date.now(), note: source.note, items: copyItems(source.items), ...(source.test ? { test: true } : {}) })
+  return create('plannedSessions', { weekId, name: source.name, day, order: Date.now(), note: source.note, items: copyItems(source.items), ...(source.test ? { test: true } : {}), ...(source.deload ? { deload: true } : {}) })
 }
 
-export const addSession = (weekId: string | null, day: number, name: string, test = false) =>
-  create('plannedSessions', { weekId, name, day, order: Date.now(), note: '', items: [], ...(test ? { test: true } : {}) })
+export type SessionKind = 'normal' | 'test' | 'deload'
+export const sessionKind = (s: { test?: boolean; deload?: boolean }): SessionKind => (s.test ? 'test' : s.deload ? 'deload' : 'normal')
+export const KIND_OPTIONS: { value: SessionKind; label: string }[] = [{ value: 'normal', label: 'Entraînement' }, { value: 'test', label: 'Test' }, { value: 'deload', label: 'Décharge' }]
+export const kindFlags = (kind: SessionKind) => ({ test: kind === 'test', deload: kind === 'deload' })
+
+export const addSession = (weekId: string | null, day: number, name: string, kind: SessionKind = 'normal') =>
+  create('plannedSessions', { weekId, name, day, order: Date.now(), note: '', items: [], ...(kind === 'normal' ? {} : kindFlags(kind)) })
 
 export async function deleteWeek(weekId: string) {
   await remove('plannedSessions', (await sessionsOf(weekId)).map((s) => s.id))

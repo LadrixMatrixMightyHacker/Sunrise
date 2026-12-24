@@ -121,22 +121,28 @@ export function useRest(logId: string, sound: boolean) {
 }
 
 /**
- * Écran toujours allumé pendant une séance, un timer, le chronomètre ou une course.
+ * Écran toujours allumé : tant que l'appli est ouverte (réglage « Écran toujours allumé », review du
+ * 24/12), et en tout cas pendant une séance, un timer, le chronomètre ou une course.
  *
- * Sur iPhone (appli installée, iOS 18.4 et plus), le verrou d'écran (Wake Lock) n'est accordé qu'en
- * réponse à un toucher : demandé ailleurs (au chargement d'une page, au retour sur l'appli), il est
- * refusé. On le demande donc au toucher qui lance l'activité, puis à chaque toucher tant qu'il manque.
- * En plus, une vidéo muette en boucle, invisible, empêche la veille sur les versions plus anciennes.
+ * Sur iPhone, le verrou d'écran (Wake Lock) marche dans l'appli installée depuis iOS 18.4
+ * (bugs.webkit.org/254545). Il n'est accordé qu'en réponse à un toucher, et iOS le rend dès que
+ * l'appli passe en arrière-plan : on le redemande donc à chaque toucher tant qu'il manque. En plus,
+ * une vidéo muette en boucle empêche la veille sur les iOS plus anciens. L'état de tout ça est
+ * affiché dans Réglages, pour comprendre un écran qui se verrouille quand même.
  */
 let video: HTMLVideoElement | null = null
 let wanted = 0
 let lock: WakeLockSentinel | null = null
-let pending = false
+let pending = 0
 let starting = false
 type LockState = 'off' | 'asking' | 'held' | 'denied'
 let lockState: LockState = 'off'
 const lockSubs = new Set<() => void>()
-const setLockState = (s: LockState) => { lockState = s; lockSubs.forEach((fn) => fn()) }
+
+/** Journal lisible dans Réglages > Écran allumé. */
+export const wakeDiag = { requests: 0, grants: 0, releases: 0, lastError: '', lastGrant: 0, lastRelease: 0 }
+const bump = () => lockSubs.forEach((fn) => fn())
+const setLockState = (s: LockState) => { lockState = s; bump() }
 /** 'denied' : le téléphone a refusé (mode Économie d'énergie, par exemple). */
 export const useLockState = () => useSyncExternalStore((fn) => (lockSubs.add(fn), () => void lockSubs.delete(fn)), () => lockState)
 
@@ -145,15 +151,25 @@ function wakeVideo(): HTMLVideoElement {
   video = document.createElement('video')
   video.src = `${import.meta.env.BASE_URL}wake.mp4`
   video.muted = true
+  video.defaultMuted = true
   video.loop = true
   video.playsInline = true
+  video.setAttribute('muted', '')
   video.setAttribute('playsinline', '')
+  video.setAttribute('webkit-playsinline', '')
   video.setAttribute('aria-hidden', 'true')
-  Object.assign(video.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0.01', pointerEvents: 'none', left: '0', bottom: '0' })
+  // Assez grande et dans l'écran : Safari met en pause les vidéos muettes qu'il juge invisibles.
+  Object.assign(video.style, { position: 'fixed', width: '8px', height: '8px', opacity: '0.02', pointerEvents: 'none', left: '0', bottom: '0', zIndex: '-1' })
+  for (const ev of ['play', 'pause', 'error', 'stalled']) video.addEventListener(ev, bump)
   document.body.appendChild(video)
   return video
 }
-const playVideo = () => void wakeVideo().play().catch(() => { /* refusée sans geste : le prochain toucher la relance */ })
+const playVideo = () => {
+  const v = wakeVideo()
+  if (!v.paused) return
+  v.play().catch((e: unknown) => { wakeDiag.lastError = `vidéo : ${errText(e)}`; bump() })
+}
+const errText = (e: unknown) => (e instanceof Error ? `${e.name} ${e.message}` : String(e))
 
 /**
  * Demande le verrou d'écran. À appeler dans un toucher (bouton Démarrer, Lancer…) : c'est ce qui
@@ -161,20 +177,29 @@ const playVideo = () => void wakeVideo().play().catch(() => { /* refusée sans g
  */
 export function keepScreenOn() {
   playVideo()
-  if (!('wakeLock' in navigator) || pending || (lock && !lock.released) || document.visibilityState !== 'visible') return
-  pending = true
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return
+  if (lock && !lock.released) return
+  // Une demande restée sans réponse plus de 2 s est abandonnée : la suivante repart.
+  if (pending && Date.now() - pending < 2000) return
+  pending = Date.now()
+  wakeDiag.requests++
   if (lockState !== 'denied') setLockState('asking')
   navigator.wakeLock.request('screen').then((next) => {
-    pending = false
+    pending = 0
+    wakeDiag.grants++
+    wakeDiag.lastGrant = Date.now()
     if (wanted === 0 && !starting) { setLockState('off'); return void next.release() }
     lock = next
     setLockState('held')
     next.addEventListener('release', () => {
+      wakeDiag.releases++
+      wakeDiag.lastRelease = Date.now()
       if (lock === next) lock = null
       if (wanted > 0) setLockState('off')
     })
-  }, () => {
-    pending = false
+  }, (e: unknown) => {
+    pending = 0
+    wakeDiag.lastError = errText(e)
     setLockState('denied')
   })
 }
@@ -189,7 +214,7 @@ export function startKeepingScreenOn() {
  * Safari n'accorde le droit de demander le verrou qu'à la fin du toucher (touchend, click) : un
  * pointerdown ne suffit pas. On écoute donc les trois.
  */
-const TOUCH_EVENTS = ['pointerdown', 'touchend', 'click'] as const
+const TOUCH_EVENTS = ['pointerdown', 'touchend', 'click', 'keydown'] as const
 const onTouch = () => { if (wanted > 0) keepScreenOn() }
 const onVisible = () => {
   if (wanted === 0 || document.visibilityState !== 'visible') return
@@ -216,6 +241,36 @@ export function useWakeLock(on: boolean) {
       setLockState('off')
     }
   }, [on])
+}
+
+/** Ce que voit l'appli, en clair, pour Réglages. */
+export function wakeReport(): string[] {
+  const ua = navigator.userAgent
+  const ios = /OS (\d+)[._](\d+)(?:[._](\d+))? like Mac OS X/.exec(ua)
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
+  const time = (t: number) => (t ? new Date(t).toLocaleTimeString('fr-FR') : 'jamais')
+  const v = video
+  return [
+    `iOS : ${ios ? ios.slice(1).filter(Boolean).join('.') : 'non détecté'}`,
+    `Appli installée (écran d’accueil) : ${standalone ? 'oui' : 'non'}`,
+    `Wake Lock disponible : ${'wakeLock' in navigator ? 'oui' : 'non'}`,
+    `État : ${{ off: 'pas tenu', asking: 'demande en cours', held: 'écran tenu', denied: 'refusé' }[lockState]}`,
+    `Demandes ${wakeDiag.requests} · accordées ${wakeDiag.grants} · rendues ${wakeDiag.releases}`,
+    `Dernier accord : ${time(wakeDiag.lastGrant)} · dernière perte : ${time(wakeDiag.lastRelease)}`,
+    `Vidéo de secours : ${!v ? 'pas lancée' : v.error ? `erreur ${v.error.code}` : v.paused ? 'en pause' : 'en lecture'}`,
+    `Dernière erreur : ${wakeDiag.lastError || 'aucune'}`,
+  ]
+}
+/** Relit l'état à chaque changement et chaque seconde. */
+export function useWakeReport(): string[] {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const fn = () => tick((n) => n + 1)
+    lockSubs.add(fn)
+    const t = setInterval(fn, 1000)
+    return () => { lockSubs.delete(fn); clearInterval(t) }
+  }, [])
+  return wakeReport()
 }
 
 /** Bandeau affiché quand l'écran risque de se mettre en veille. */

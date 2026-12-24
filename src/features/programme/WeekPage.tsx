@@ -1,9 +1,9 @@
-import { Copy, EllipsisVertical, Plus, Trash2, Trophy } from 'lucide-react'
+import { BatteryCharging, Copy, EllipsisVertical, Plus, Trash2, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
-import { addDeload, addSession, copySession, moveWeekToCycle, deleteWeek, duplicateWeek, emptyWeeksAfter, isTemplateWeek, sessionsOf } from '../../db/program'
+import { addDeload, addSession, KIND_OPTIONS, type SessionKind, copySession, moveWeekToCycle, deleteWeek, duplicateWeek, emptyWeeksAfter, isTemplateWeek, sessionsOf } from '../../db/program'
 import { alive, patch, remove } from '../../db/repo'
 import { addDays, DAYS, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { PlannedSession, Week } from '../../domain/types'
@@ -57,7 +57,7 @@ export function WeekPage() {
                     <div key={s.id} className="split">
                       <Link to={`/programme/seance/${s.id}`} className="item">
                         <span className="grow">
-                          <span style={{ display: 'block', fontWeight: 600 }}>{s.name}{s.test && <Trophy size={15} aria-label=" (séance test)" style={{ marginLeft: 6, verticalAlign: '-2px' }} />}</span>
+                          <span style={{ display: 'block', fontWeight: 600 }}>{s.name}{s.test && <Trophy size={15} aria-label=" (séance test)" style={{ marginLeft: 6, verticalAlign: '-2px' }} />}{s.deload && <BatteryCharging size={15} aria-label=" (décharge)" style={{ marginLeft: 6, verticalAlign: '-2px' }} />}</span>
                           <span className="muted small cut" style={{ display: 'block' }}>
                             {s.items.map((it) => library.byId.get(it.exerciseId)?.name).filter(Boolean).join(', ') || 'Aucun exercice'}
                           </span>
@@ -111,17 +111,20 @@ export function WeekPage() {
   )
 }
 
+const DEFAULT_NAME: Record<SessionKind, string> = { normal: 'Séance', test: 'Test', deload: 'Décharge' }
+const PLACEHOLDER: Record<SessionKind, string> = { normal: 'Ex. Force bas du corps', test: 'Ex. Test 1RM squat', deload: 'Ex. Décharge haut du corps' }
+
 function AddSessionSheet({ weekId, day, onClose, onDone }: { weekId: string; day: number; onClose: () => void; onDone: (id: string) => void }) {
   const [name, setName] = useState('')
-  const [test, setTest] = useState(false)
+  const [kind, setKind] = useState<SessionKind>('normal')
   const templates = useLiveQuery(async () => alive(await db.plannedSessions.toArray()).filter((s) => !s.weekId), []) ?? []
   return (
     <Sheet title={`Séance du ${DAYS[day]!.toLowerCase()}`} onClose={onClose}>
-      <form className="stack" onSubmit={async (e) => { e.preventDefault(); onDone((await addSession(weekId, day, name.trim() || (test ? 'Test de max' : 'Séance'), test)).id) }}>
-        <label className="field"><span>Nom</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={test ? 'Ex. Test 1RM squat' : 'Ex. Force bas du corps'} /></label>
+      <form className="stack" onSubmit={async (e) => { e.preventDefault(); onDone((await addSession(weekId, day, name.trim() || DEFAULT_NAME[kind], kind)).id) }}>
+        <label className="field"><span>Nom</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={PLACEHOLDER[kind]} /></label>
         <div className="field">
           <span>Type</span>
-          <Segmented label="Type de séance" value={test ? 'test' : 'normal'} options={[{ value: 'normal', label: 'Entraînement' }, { value: 'test', label: 'Test de max' }]} onChange={(v) => setTest(v === 'test')} />
+          <Segmented label="Type de séance" value={kind} options={KIND_OPTIONS} onChange={setKind} />
         </div>
         <button type="submit" className="btn btn-primary">Créer la séance</button>
       </form>

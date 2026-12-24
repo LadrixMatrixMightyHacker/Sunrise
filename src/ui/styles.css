@@ -437,3 +437,7 @@ td:last-child, th:last-child { text-align: right; }
 .step-pick svg { flex: none; }
 .step-line { padding-left: 4px; }
 .picker-current { padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Réglages > Écran toujours allumé > Diagnostic. */
+details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.diag { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: var(--sunk); border-radius: var(--r); padding: 10px 12px; margin: 6px 0 10px; }

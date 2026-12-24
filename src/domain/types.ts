@@ -91,6 +91,8 @@ export interface PlannedSession extends SyncBase {
   items: PlannedItem[]
   /** Séance test : ses séries comptent comme « Max testé ». */
   test?: boolean
+  /** Séance de décharge : allégée, pour récupérer. */
+  deload?: boolean
 }
 
 /** Séance réalisée : `items` est une copie figée du prévu au moment du démarrage. */
@@ -128,6 +130,8 @@ export interface Settings extends SyncBase {
   restSound: boolean
   /** Timer : bips même écran verrouillé (bande-son continue, qui met la musique en pause). */
   lockSound?: boolean
+  /** Écran toujours allumé tant que l'appli est ouverte (oui par défaut). */
+  keepAwake?: boolean
 }
 
 /** Une étape d'effort d'un timer fractionné (ex. « Sac » 3 min). */

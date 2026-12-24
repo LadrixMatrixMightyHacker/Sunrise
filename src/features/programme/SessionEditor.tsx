@@ -13,6 +13,7 @@ import { useLibrary, type Library } from '../../ui/data'
 import { ExerciseIcon } from '../../ui/icons'
 import { ExercisePicker } from '../exercices/ExerciseList'
 import { TextField } from './TextField'
+import { kindFlags, KIND_OPTIONS, sessionKind } from '../../db/program'
 
 const REST_PRESETS = [30, 60, 90, 120, 180, 240]
 
@@ -52,10 +53,10 @@ export function SessionEditor() {
         )}
         <TextField label="Note (optionnel)" value={session.note} multiline onSave={(note) => patch('plannedSessions', id, { note })} />
         <div className="field">
-          <span>Séance test (mesure des maxs)</span>
-          <Segmented label="Séance test" value={session.test ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
-            onChange={(v) => patch('plannedSessions', id, { test: v === 'on' })} />
-          {session.test && <p className="muted small">La plus lourde série réussie de chaque exercice devient son « Max testé », visible dans les records.</p>}
+          <span>Type de séance</span>
+          <Segmented label="Type de séance" value={sessionKind(session)} options={KIND_OPTIONS} onChange={(k) => patch('plannedSessions', id, kindFlags(k))} />
+          {session.test && <p className="muted small">Test de max : la plus lourde série réussie de chaque exercice devient son « Max testé », visible dans les records.</p>}
+          {session.deload && <p className="muted small">Décharge : séance allégée pour récupérer. Baisse les charges ou le volume prévus.</p>}
         </div>
       </div>
 
