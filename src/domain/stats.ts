@@ -25,7 +25,8 @@ export function bestPerDay(sets: SetLog[], pick: (s: SetLog) => number | null | 
 export const bestOf = (points: Point[], better: 'max' | 'min' = 'max'): Point | null =>
   points.reduce<Point | null>((best, p) => (!best || (better === 'max' ? p.value > best.value : p.value < best.value) ? p : best), null)
 
-export const setOneRm = (formula: string) => (s: SetLog) => estimateOneRm(s.actual.load, s.actual.reps, formula)
+/** 1RM estimé : seulement sur les séries d'une séance test (demande du 26/12). Ailleurs, on ne force pas au maximum. */
+export const setOneRm = (formula: string) => (s: SetLog) => (s.test ? estimateOneRm(s.actual.load, s.actual.reps, formula) : null)
 
 export interface RecordEntry {
   id: string

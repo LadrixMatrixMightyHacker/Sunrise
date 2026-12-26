@@ -8,7 +8,7 @@ import { alive, patch } from '../../db/repo'
 import { capitalize, fmtFull } from '../../domain/dates'
 import { formatLength, formatNumber, formatTime, formatValues } from '../../domain/metrics'
 import { sessionTotals } from '../../domain/stats'
-import { completionMethod, completionOf, formatPercent } from '../../domain/tracking'
+import { completionMethod, formatPercent, isFree, sessionCompletion } from '../../domain/tracking'
 import { confirmAsk, Page, TimedTitle } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
 import { ExerciseIcon } from '../../ui/icons'
@@ -28,7 +28,8 @@ export function LogPage() {
   const { log, sets } = data
   if (!log || log.deleted) return <Page title="Séance introuvable" back="/analyse/suivi"><p className="muted">Cette séance a été supprimée.</p></Page>
   const { done, distance, pace, tonnage } = sessionTotals(sets)
-  const completion = completionOf(sets, method)
+  const completion = sessionCompletion(log, sets, method)
+  const free = isFree(log, sets)
 
   const changeDate = async (date: string) => {
     await patch('sessionLogs', log.id, { date })
@@ -64,12 +65,12 @@ export function LogPage() {
               <ExerciseIcon exercise={exercise ?? { icon: 'dumbbell', image: null }} color={library.colorOf(exercise)} />
               <h2 className="grow"><Link to={`/analyse/exercices?exercice=${item.exerciseId}`}>{exercise?.name ?? 'Exercice inconnu'}</Link></h2>
             </div>
-            <div className="log-sets num">
-              <span /><span className="th">Prévu</span><span className="th">Réalisé</span>
+            <div className="log-sets num" data-free={free}>
+              <span />{!free && <span className="th">Prévu</span>}<span className="th">Réalisé</span>
               {own.map((s, i) => (
                 <Fragment key={s.id}>
                   <span>{i + 1}</span>
-                  <span className="muted">{formatValues(s.target, unit) || (s.extra ? 'En plus' : 'Libre')}</span>
+                  {!free && <span className="muted">{formatValues(s.target, unit) || (s.extra ? 'En plus' : 'Libre')}</span>}
                   {s.done ? <b>{formatValues(s.actual, unit) || 'Réalisée'}</b> : <span className="muted">Non réalisée</span>}
                 </Fragment>
               ))}

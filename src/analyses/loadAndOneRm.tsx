@@ -21,7 +21,7 @@ export const loadAndOneRm: Analysis = {
     if (!shown.length) return <NoData>Aucune série avec charge sur cette période.</NoData>
     const formula = FORMULAS.find((f) => f.id === settings.formula) ?? FORMULAS[0]!
     return <>
-      <p className="muted small">Par séance, en kg : charge la plus lourde{shown.length > 1 ? ` et meilleur 1RM estimé (${formula.name}, séries de 1 à 12 reps)` : ''}.</p>
+      <p className="muted small">Par séance, en kg : charge la plus lourde{shown.some((s) => s.key === '1rm') ? ` et 1RM estimé sur tes séances test (${formula.name}, séries de 1 à 12 reps)` : ''}.{exercise.metrics.includes('reps') && !shown.some((s) => s.key === '1rm') ? ' Pas encore de 1RM : fais une séance test avec cet exercice pour l’estimer.' : ''}</p>
       <MultiTrend caption={`${exercise.name} : charge maximale et 1RM estimé par séance`} series={shown} format={(v) => formatNumber(v, 1)} />
     </>
   },

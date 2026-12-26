@@ -131,7 +131,6 @@ export interface Series { key: string; label: string; color: string; dash?: stri
 export function MultiTrend({ series, format, caption }: { series: Series[]; format: (v: number) => string; caption: string }) {
   const all = series.flatMap((s) => s.points.map((p) => parseDate(p.date).getTime()))
   const domain = [Math.min(...all), Math.max(...all)]
-  const many = series.some((s) => s.points.length > 30)
   return (
     <>
       <div className="chart chart-tall" role="img" aria-label={caption}>
@@ -154,7 +153,7 @@ export function MultiTrend({ series, format, caption }: { series: Series[]; form
             {series.map((s) => (
               <Line key={s.key} name={s.label} data={s.points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))} dataKey="value" type="linear"
                 stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} isAnimationActive={false}
-                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5, strokeDasharray: 'none' }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2, strokeDasharray: 'none' }} />
+                dot={s.points.length > 30 ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5, strokeDasharray: 'none' }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2, strokeDasharray: 'none' }} />
             ))}
           </LineChart>
         </ResponsiveContainer>

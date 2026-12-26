@@ -1,23 +1,22 @@
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { db } from '../../db/db'
 import { alive, patch } from '../../db/repo'
 import { SETTINGS_ID } from '../../db/seed'
-import { capitalize, fmtFull, fmtMonth, parseDate } from '../../domain/dates'
+import { capitalize, fmtFull, fmtMonth, fmtShort, fmtWeek, parseDate } from '../../domain/dates'
 import { formatLength, formatMetric, formatNumber } from '../../domain/metrics'
 import { sessionTotals } from '../../domain/stats'
-import { completionMethod, completionOf, COMPLETIONS, formatPercent, periodLabel, plannedDays, recentPeriods, type CompletionMethod, type PeriodStats } from '../../domain/tracking'
+import { completionMethod, COMPLETIONS, firstDate, formatPercent, monthOfWeek, periodStats, plannedDays, recentWeeks, sessionCompletion, weeksOfMonth, type CompletionMethod, type PeriodStats, type Slot, type TrackingData } from '../../domain/tracking'
 import type { SessionLog, SetLog } from '../../domain/types'
-import type { Scope } from '../../domain/weight'
+import { shiftStart, startOf, type Scope } from '../../domain/weight'
 import { Empty, Page, Segmented } from '../../ui'
 import { useToday } from '../../ui/BrandBar'
 import { useSettings } from '../../ui/data'
 import { AnalyseNav } from './AnalyseNav'
 
 const WEEKS = 8
-const MONTHS = 6
 
 /** Analyse > Suivi : séances faites et complétion, par semaine et par mois, puis l'historique par date. */
 export function TrackingPage() {
@@ -33,11 +32,11 @@ export function TrackingPage() {
     if (!data) return null
     const bySession = Map.groupBy(data.sets, (s) => s.sessionLogId)
     const input = { logs: data.logs, plan: data.plan, bySession, method, today }
-    return { bySession, week: recentPeriods('week', WEEKS, input), month: recentPeriods('month', MONTHS, input) }
+    return { input, weeks: recentWeeks(WEEKS, input), month: periodStats('month', startOf('month', today), input) }
   }, [data, method, today])
   if (!data || !stats) return null
-  const week = stats.week[0]!
-  const month = stats.month[0]!
+  const week = stats.weeks[0]!
+  const month = stats.month
 
   return (
     <Page brand title="Analyse">
@@ -62,11 +61,11 @@ export function TrackingPage() {
       <section className="card">
         <h2>Évolution</h2>
         <Segmented label="Regrouper" value={scope} onChange={setScope} options={[{ value: 'week', label: 'Par semaine' }, { value: 'month', label: 'Par mois' }]} />
-        <Evolution rows={stats[scope]} />
+        {scope === 'week' ? <Weeks rows={stats.weeks} /> : <Month data={stats.input} />}
       </section>
       <h2 className="section-title">Historique</h2>
       {data.logs.length
-        ? <ByDate logs={data.logs} bySession={stats.bySession} method={method} />
+        ? <ByDate logs={data.logs} bySession={stats.input.bySession} method={method} />
         : <Empty title="Aucune séance enregistrée"><p>Tes séances terminées apparaîtront ici, série par série.</p></Empty>}
     </Page>
   )
@@ -94,22 +93,84 @@ function Now({ label, stats }: { label: string; stats: PeriodStats }) {
   )
 }
 
-/** Un tableau plutôt qu'un graphique à deux axes : séances (barre), programme et complétion sur une ligne. */
-function Evolution({ rows }: { rows: PeriodStats[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.done))
-  const withPlan = rows.some((r) => r.planned)
+const STATES: Record<Slot['state'], string> = { done: 'faite', missed: 'manquée', todo: 'à faire' }
+const slotLabel = (s: Slot) => `${s.name}, ${fmtShort(s.date)}, ${STATES[s.state]}${s.state === 'done' && s.completion !== null ? `, complétion ${formatPercent(s.completion)}` : ''}`
+
+/** Contenu d'un carré : la complétion d'une séance faite, une coche si rien n'y était prévu, une croix si manquée. */
+function Square({ slot }: { slot: Slot }) {
   return (
-    <table className="track-table">
-      <thead><tr><th>{rows[0]!.scope === 'week' ? 'Semaine' : 'Mois'}</th><th className="track-bar">Séances</th>{withPlan && <th className="nowrap">Prog.</th>}<th className="nowrap">Complétion</th></tr></thead>
-      <tbody>{rows.map((r, i) => (
-        <tr key={r.start}>
-          <td>{i ? periodLabel(r) : 'En cours'}</td>
-          <td className="track-bar"><span><i style={{ width: `${(r.done / max) * 100}%` }} /><b>{r.done}</b></span></td>
-          {withPlan && <td className="nowrap">{r.planned ? `${r.plannedDone}/${r.planned}` : '–'}</td>}
-          <td className="nowrap">{r.completion === null ? '–' : formatPercent(r.completion)}</td>
-        </tr>
-      ))}</tbody>
-    </table>
+    <span className="slot num" data-state={slot.state} role="img" aria-label={slotLabel(slot)}>
+      {slot.state === 'missed' ? <X size={16} strokeWidth={3} aria-hidden />
+        : slot.state === 'done' && (slot.completion === null ? <Check size={16} strokeWidth={3} aria-hidden /> : formatPercent(slot.completion).replace(/\D/g, ''))}
+    </span>
+  )
+}
+
+const Legend = () => (
+  <p className="slot-legend small">
+    <span><i className="slot" data-state="done" />Faite, en %</span>
+    <span><i className="slot" data-state="missed"><X size={12} strokeWidth={3} aria-hidden /></i>Manquée</span>
+    <span><i className="slot" data-state="todo" />À faire</span>
+  </p>
+)
+
+/** Une ligne par semaine : un carré par séance prévue (et par séance hors programme), la complétion au bout. */
+function Weeks({ rows }: { rows: PeriodStats[] }) {
+  return (
+    <>
+      <Legend />
+      <ul className="slot-weeks">{rows.map((r, i) => (
+        <li key={r.start}>
+          <span className="small muted">{i ? fmtWeek(r.start) : 'Cette semaine'}</span>
+          <div className="slot-row">{r.slots.length ? r.slots.map((s) => <Square key={s.id} slot={s} />) : <span className="slot-none muted small">Aucune séance</span>}</div>
+          <b className="num">{r.completion === null ? '–' : formatPercent(r.completion)}</b>
+        </li>
+      ))}</ul>
+      {rows.some((r) => r.slots.some((s) => s.state === 'done' && s.completion === null)) && <p className="muted small">Coche seule : séance libre, sans complétion.</p>}
+    </>
+  )
+}
+
+/** Un camembert par semaine du mois : une part par séance, la complétion de la semaine au centre. */
+function Month({ data }: { data: TrackingData }) {
+  const last = monthOfWeek(data.today)
+  const [month, setMonth] = useState(last)
+  const shift = (n: number) => setMonth(shiftStart({ scope: 'month', start: month }, n))
+  const weeks = weeksOfMonth(month, data)
+  return (
+    <>
+      <div className="year-head">
+        <button type="button" className="icon-btn" aria-label="Mois précédent" disabled={month <= monthOfWeek(firstDate(data))} onClick={() => shift(-1)}><ChevronLeft size={22} /></button>
+        <h3>{capitalize(fmtMonth(month))}</h3>
+        <button type="button" className="icon-btn" aria-label="Mois suivant" disabled={month >= last} onClick={() => shift(1)}><ChevronRight size={22} /></button>
+      </div>
+      <Legend />
+      <div className="pies" data-count={weeks.length}>{weeks.map((w) => <Pie key={w.start} week={w} />)}</div>
+    </>
+  )
+}
+
+const R = 42
+function Pie({ week }: { week: PeriodStats }) {
+  const { slots, completion } = week
+  // Parts groupées par état : faites, manquées, puis à faire.
+  const sorted = (['done', 'missed', 'todo'] as const).flatMap((state) => slots.filter((s) => s.state === state))
+  const part = 100 / Math.max(1, sorted.length)
+  const count = (state: Slot['state']) => slots.filter((s) => s.state === state).length
+  const detail = [count('done') > 0 && plural(count('done'), 'faite'), count('missed') > 0 && plural(count('missed'), 'manquée'), count('todo') > 0 && `${count('todo')} à faire`].filter(Boolean)
+  const value = completion === null ? '–' : formatPercent(completion)
+  return (
+    <figure className="pie">
+      <svg viewBox="0 0 100 100" role="img" aria-label={`Semaine du ${fmtShort(week.start)} : complétion ${value}, ${detail.join(', ') || 'aucune séance'}`}>
+        {!sorted.length && <circle cx="50" cy="50" r={R} className="pie-part" data-state="todo" />}
+        {sorted.map((s, i) => (
+          <circle key={s.id} cx="50" cy="50" r={R} className="pie-part" data-state={s.state} pathLength={100} transform="rotate(-90 50 50)"
+            strokeDasharray={sorted.length === 1 ? undefined : `${part - 1.5} ${100 - part + 1.5}`} strokeDashoffset={-i * part} />
+        ))}
+        <text x="50" y="50" dominantBaseline="central" textAnchor="middle">{value}</text>
+      </svg>
+      <figcaption><b className="small">{fmtShort(week.start)}</b>{detail.length ? detail.map((d) => <span key={String(d)} className="muted">{d}</span>) : <span className="muted">Aucune séance</span>}</figcaption>
+    </figure>
   )
 }
 
@@ -137,7 +198,7 @@ function ByDate({ logs, bySession, method }: { logs: SessionLog[]; bySession: Ma
       <div className="list">
         {list.map((l) => {
           const sets = bySession.get(l.id) ?? []
-          const completion = completionOf(sets, method)
+          const completion = sessionCompletion(l, sets, method)
           return (
             <Link key={l.id} to={`/historique/${l.id}`} className="item">
               <span style={{ width: 40, textAlign: 'center', lineHeight: 1.2 }}>

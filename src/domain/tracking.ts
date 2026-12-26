@@ -1,4 +1,4 @@
-import { addDays, capitalize, fmtShort } from './dates'
+import { addDays, mondayOf } from './dates'
 import { shiftStart, startOf, type Scope } from './weight'
 import type { MetricKey, PlannedSession, SessionLog, SetLog, Week } from './types'
 
@@ -45,25 +45,44 @@ export function completionOf(sets: SetLog[], method: CompletionMethod): number |
   return planned.reduce((t, s) => t + setScore(s, method), 0) / planned.length
 }
 
+/** Séance libre (ou course GPS) : rien n'y était prévu, donc ni « Prévu » à l'écran, ni complétion. */
+export const isFree = (log: Pick<SessionLog, 'plannedSessionId'>, sets: SetLog[]) =>
+  !log.plannedSessionId && sets.every((s) => s.extra || !Object.keys(s.target).length)
+
+export const sessionCompletion = (log: SessionLog, sets: SetLog[], method: CompletionMethod): number | null =>
+  isFree(log, sets) ? null : completionOf(sets, method)
+
 /** « 100 % » seulement quand tout est fait. */
 export const formatPercent = (ratio: number) => `${ratio < 1 ? Math.min(99, Math.round(ratio * 100)) : 100} %`
 
 /* ---------- Séances faites par semaine et par mois ---------- */
 
-export interface PlannedDay { id: string; date: string }
+export interface PlannedDay { id: string; name: string; date: string }
 
 /** Séances du programme avec leur date réelle (les modèles de séance et de cycle n'en ont pas). */
 export function plannedDays(sessions: PlannedSession[], weeks: Week[]): PlannedDay[] {
   const start = new Map(weeks.map((w) => [w.id, w.startDate]))
   return sessions.flatMap((s) => {
     const monday = s.weekId && start.get(s.weekId)
-    return monday ? [{ id: s.id, date: addDays(monday, s.day) }] : []
+    return monday ? [{ id: s.id, name: s.name, date: addDays(monday, s.day) }] : []
   })
+}
+
+/** Une séance de la période : un carré par semaine, une part de camembert par mois. */
+export interface Slot {
+  id: string
+  name: string
+  date: string
+  state: 'done' | 'missed' | 'todo'
+  /** Complétion d'une séance faite ; null pour une séance libre. Une séance manquée vaut 0. */
+  completion: number | null
 }
 
 export interface PeriodStats {
   scope: Scope
   start: string
+  /** Séances prévues de la période, puis celles faites hors programme, par date. */
+  slots: Slot[]
   /** Séances terminées dans la période, prévues ou non. */
   done: number
   /** Séances du programme datées de la période, et ce qu'elles sont devenues. */
@@ -71,12 +90,12 @@ export interface PeriodStats {
   plannedDone: number
   missed: number
   left: number
-  /** Complétion moyenne des séances faites qui avaient un prévu, une séance manquée comptant 0 ; null s'il n'y en a pas. */
+  /** Moyenne des séances de `slots`, les manquées comptant 0 et celles à venir ne comptant pas ; null si rien à compter. */
   completion: number | null
 }
 
-interface Data {
-  /** Séances terminées. */
+export interface TrackingData {
+  /** Séances terminées, la plus récente d'abord. */
   logs: SessionLog[]
   bySession: Map<string, SetLog[]>
   plan: PlannedDay[]
@@ -84,32 +103,45 @@ interface Data {
   today: string
 }
 
-export function periodStats(scope: Scope, start: string, { logs, bySession, plan, method, today }: Data): PeriodStats {
+export function periodStats(scope: Scope, start: string, { logs, bySession, plan, method, today }: TrackingData): PeriodStats {
   const next = shiftStart({ scope, start }, 1)
   const inside = (d: { date: string }) => d.date >= start && d.date < next
+  const known = new Set(plan.map((p) => p.id))
+  const score = (l: SessionLog) => sessionCompletion(l, bySession.get(l.id) ?? [], method)
+  const planned = plan.filter(inside).map((p): Slot => {
+    // Une séance prévue est faite dès qu'elle a été terminée, même un autre jour : elle reste à sa date prévue.
+    const log = logs.find((l) => l.plannedSessionId === p.id)
+    return log ? { ...p, state: 'done', completion: score(log) } : p.date < today ? { ...p, state: 'missed', completion: 0 } : { ...p, state: 'todo', completion: null }
+  })
   const own = logs.filter(inside)
-  const planned = plan.filter(inside)
-  // Une séance prévue est faite dès qu'elle a été terminée, même un autre jour.
-  const finished = new Set(logs.map((l) => l.plannedSessionId))
-  const open = planned.filter((p) => !finished.has(p.id))
-  const missed = open.filter((p) => p.date < today).length
-  const scores = own.map((l) => completionOf(bySession.get(l.id) ?? [], method)).filter((c) => c !== null)
-  const counted = scores.length + missed
+  const others = own.filter((l) => !l.plannedSessionId || !known.has(l.plannedSessionId))
+    .map((l): Slot => ({ id: l.id, name: l.name, date: l.date, state: 'done', completion: score(l) }))
+  const slots = [...planned, ...others].sort((a, b) => a.date.localeCompare(b.date))
+  const scores = slots.map((s) => s.completion).filter((c) => c !== null)
+  const count = (state: Slot['state']) => planned.filter((s) => s.state === state).length
   return {
-    scope, start, done: own.length, planned: planned.length, plannedDone: planned.length - open.length, missed, left: open.length - missed,
-    completion: counted ? scores.reduce((t, c) => t + c, 0) / counted : null,
+    scope, start, slots, done: own.length, planned: planned.length, plannedDone: count('done'), missed: count('missed'), left: count('todo'),
+    completion: scores.length ? scores.reduce((t, c) => t + c, 0) / scores.length : null,
   }
 }
 
-/** Les `count` dernières périodes, la plus récente d'abord, sans remonter avant la première séance. */
-export function recentPeriods(scope: Scope, count: number, data: Data): PeriodStats[] {
-  const current = startOf(scope, data.today)
-  const first = [...data.logs, ...data.plan].reduce((min, d) => (d.date < min ? d.date : min), data.today)
-  return Array.from({ length: count }, (_, i) => shiftStart({ scope, start: current }, -i))
-    .filter((start) => start >= startOf(scope, first))
-    .map((start) => periodStats(scope, start, data))
+/** Date de la première séance, faite ou prévue ; aujourd'hui s'il n'y en a pas. */
+export const firstDate = ({ logs, plan, today }: TrackingData) => [...logs, ...plan].reduce((min, d) => (d.date < min ? d.date : min), today)
+
+/** Les `count` dernières semaines, la plus récente d'abord, sans remonter avant la première séance. */
+export function recentWeeks(count: number, data: TrackingData): PeriodStats[] {
+  const first = mondayOf(firstDate(data))
+  return Array.from({ length: count }, (_, i) => addDays(mondayOf(data.today), -7 * i))
+    .filter((start) => start >= first)
+    .map((start) => periodStats('week', start, data))
 }
 
-const monthName = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
-export const periodLabel = ({ scope, start }: Pick<PeriodStats, 'scope' | 'start'>) =>
-  scope === 'week' ? fmtShort(start) : capitalize(monthName.format(new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1, 1)))
+/** Mois d'une semaine : celui de son lundi. Chaque semaine n'appartient ainsi qu'à un mois, qui en a 4 ou 5. */
+export const monthOfWeek = (date: string) => startOf('month', mondayOf(date))
+
+export function weeksOfMonth(month: string, data: TrackingData): PeriodStats[] {
+  const next = shiftStart({ scope: 'month', start: month }, 1)
+  const out: PeriodStats[] = []
+  for (let w = mondayOf(addDays(month, 6)); w < next; w = addDays(w, 7)) out.push(periodStats('week', w, data))
+  return out
+}
