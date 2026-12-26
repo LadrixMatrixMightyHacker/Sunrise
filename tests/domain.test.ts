@@ -59,6 +59,11 @@ describe('statistiques', () => {
     const r = personalRecords([set('2026-12-01', { reps: 5, load: 100 }), set('2026-12-08', { reps: 1, load: 200 }, false)], 'epley')
     expect(r.find((x) => x.id === 'load')?.point.value).toBe(100)
   })
+  it('n’estime le 1RM que sur les séances test', () => {
+    const sets = [set('2026-12-01', { reps: 5, load: 120 }), { ...set('2026-12-08', { reps: 3, load: 110 }), test: true }]
+    expect(personalRecords(sets, 'epley').find((x) => x.id === 'e1rm')?.point.value).toBeCloseTo(121, 5)
+    expect(personalRecords(sets.slice(0, 1), 'epley').some((x) => x.id === 'e1rm')).toBe(false)
+  })
   it('prend l’allure la plus basse comme record', () => {
     const r = personalRecords([set('2026-12-01', { pace: 300 }), set('2026-12-08', { pace: 280 })], 'epley')
     expect(r.find((x) => x.id === 'pace')?.point.value).toBe(280)

@@ -12,7 +12,7 @@ Node.js 22 ou plus (construit avec 26.15.0). Sous PowerShell, utiliser `npm.cmd`
 2. `npm.cmd run build`
 3. `npm.cmd run preview -- --port 4173`, puis http://localhost:4173 (hors ligne compris)
 
-Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (75 tests) et
+Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (79 tests) et
 `npm.cmd run build` (types compris). La configuration `apercu` de `.claude/launch.json` sert la version construite.
 
 ## Règles du produit
@@ -29,7 +29,8 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - Démarrer une séance copie le prévu : modifier le programme ne réécrit jamais l'historique.
 - Suppressions douces (`deleted: 1`), pour qu'elles se synchronisent.
 - Bibliothèque de départ à identifiants fixes et date ancienne : pas de doublon entre appareils.
-- 1RM : Epley par défaut, séries de 1 à 12 reps, charge telle quelle à 1 rep.
+- 1RM : seulement sur les séances test (`SetLog.test`, demande du 26/12) ; Epley par défaut, séries de 1 à 12 reps, charge telle
+  quelle à 1 rep. Exercice jamais testé : pas de 1RM, une phrase invite à faire un test.
 - Distance, durée et allure sont liées : deux valeurs donnent la troisième (`src/domain/execution.ts`).
 - Mise à jour de la PWA par bouton (`registerType: 'prompt'`), jamais pendant une séance.
 - Graphiques à une seule série, bleu `--series` validé en clair et en sombre. Jaune = action, vert = réalisé.
@@ -122,6 +123,9 @@ Un commit par point (H1 à H7, M1 à M13, B1 à B11) : `git revert` pour en annu
 - Complétion d'une séance : moyenne des séries prévues, séries en plus ignorées. Trois calculs au choix, `Settings.completion` :
   volume (par défaut), séries, objectifs. Rien de prévu = pas de complétion.
   Par semaine et par mois, une séance manquée compte 0 % (demande de l'utilisateur) ; une séance à venir ne compte pas.
+- Évolution : par semaine, un carré par séance prévue ou faite hors programme (`Slot`), 7 par ligne ; par mois, un camembert par
+  semaine (une semaine appartient au mois de son lundi). État lisible sans la couleur : chiffre, croix, pointillé.
+- Séance libre (`isFree`) : ni colonne « Prévu », ni « En plus », ni complétion.
 - Séance en cours : plus de rappel « Dernière fois ». L'icône de l'exercice ouvre `ExerciseInfo` (le contenu de la
   fiche) dans une fenêtre, sans lien qui ferait quitter la séance.
 

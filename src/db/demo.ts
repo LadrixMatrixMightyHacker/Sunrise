@@ -146,6 +146,19 @@ export function buildDemo(now = new Date()): DemoBackup {
     sessionLogs.push(log)
   }
 
+  // Séances test (squat, développé couché, soulevé de terre) : le 1RM estimé vient d'elles.
+  for (const [ago, name, lifts] of [[20, 'Test de max', [['ex-squat', 120], ['ex-bench', 90], ['ex-deadlift', 155]]], [10, 'Test de max', [['ex-squat', 132.5], ['ex-bench', 97.5], ['ex-deadlift', 170]]], [2, 'Test de max', [['ex-squat', 145], ['ex-bench', 102.5], ['ex-deadlift', 182.5]]]] as [number, string, [string, number][]][]) {
+    const d = plus(monday, -ago * 7 - 1)
+    const t0 = at(d, 10)
+    const items = lifts.map(([ex, max], n) => ({ id: `demo-test-${ago}-${n}`, exerciseId: ex, fields: ['reps', 'load'], rest: null, note: '', sets: [], max }))
+    const logId = `demo-test-${ago}`
+    items.forEach((it, n) => [[3, 0.85], [2, 0.93], [1, 1]].forEach(([reps, share], index) => {
+      const t = t0 + (n * 3 + index + 1) * 240000
+      setLogs.push({ ...base(t), id: `${it.id}-${index}`, sessionLogId: logId, itemId: it.id, exerciseId: it.exerciseId, index, date: iso(d), target: {}, actual: { reps, load: Math.round((it.max * share!) / 2.5) * 2.5 }, done: true, doneAt: t, extra: true, test: true })
+    }))
+    sessionLogs.push({ ...base(t0), id: logId, plannedSessionId: null, name, date: iso(d), startedAt: t0, finishedAt: t0 + 45 * 60000, items: items.map(({ max: _, ...it }) => it), test: true })
+  }
+
   // Pesées, deux par semaine environ, qui descendent de 80 vers 76,5 kg ; objectif 75 kg.
   const weighIns: Record<string, unknown>[] = []
   for (let n = 26 * 7; n > 0; n -= 3 + Math.floor(rnd() * 2)) {

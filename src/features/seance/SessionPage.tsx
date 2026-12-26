@@ -8,6 +8,7 @@ import { alive, patch, remove } from '../../db/repo'
 import { fmtFull } from '../../domain/dates'
 import { editActual, entryMetrics, previousValues, resolveActual } from '../../domain/execution'
 import { formatTime, formatValues, METRICS, stepOf, unitOf } from '../../domain/metrics'
+import { isFree } from '../../domain/tracking'
 import type { Exercise, MetricKey, PlannedItem, SetLog } from '../../domain/types'
 import { confirmAsk, Empty, MetricInput, Page, Sheet, TimedTitle } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
@@ -53,6 +54,7 @@ export function SessionPage() {
   if (!log || log.deleted) return <Page title="Séance introuvable" back="/"><p className="muted">Cette séance a été supprimée.</p></Page>
 
   const done = ordered.filter((s) => s.done).length
+  const free = isFree(log, ordered)
 
   const validate = async (set: SetLog, item: PlannedItem, exercise: Exercise | undefined) => {
     unlockAudio()
@@ -97,7 +99,7 @@ export function SessionPage() {
         <div className="progress" role="progressbar" aria-label="Séries réalisées" aria-valuenow={done} aria-valuemin={0} aria-valuemax={ordered.length}>
           <i style={{ width: `${ordered.length ? (done / ordered.length) * 100 : 0}%` }} />
         </div>
-        {log.test && <p className="banner"><Trophy size={18} />Séance test : monte en charge par paliers sur 1 à 3 répétitions. La plus lourde série réussie devient ton « Max testé », visible dans les records et sur la fiche de l’exercice.</p>}
+        {log.test && <p className="banner"><Trophy size={18} />Séance test : monte en charge par paliers sur 1 à 3 répétitions. La plus lourde série réussie devient ton « Max testé » et sert à estimer ton 1RM, visibles dans les records et sur la fiche de l’exercice.</p>}
         {log.items.length === 0 && <Empty title="Séance vide"><p>Ajoute le premier exercice pour commencer la saisie.</p></Empty>}
         {log.items.map((item) => {
           const sets = ordered.filter((s) => s.itemId === item.id)
@@ -120,16 +122,16 @@ export function SessionPage() {
                 </div>
               </div>
               {item.note && <p>{item.note}</p>}
-              <div className="sets">
-                <div className="set-grid sets-head"><span /><span>Prévu</span><span>Réalisé</span><span /></div>
+              <div className="sets" data-free={free}>
+                <div className="set-grid sets-head"><span />{!free && <span>Prévu</span>}<span>Réalisé</span><span /></div>
                 {sets.map((s, i) => (
-                  <SetRow key={s.id} set={s} number={i + 1} open={s.id === activeId} exercise={exercise} metrics={entryMetrics(item, exercise)}
+                  <SetRow key={s.id} set={s} free={free} number={i + 1} open={s.id === activeId} exercise={exercise} metrics={entryMetrics(item, exercise)}
                     suggestion={resolveActual(s.actual, s.target, previousValues(ordered, s), entryMetrics(item, exercise))}
                     onToggle={() => setOpenId(s.id === activeId ? null : s.id)}
                     onValidate={() => validate(s, item, exercise)} />
                 ))}
               </div>
-              <button type="button" className="btn btn-quiet" onClick={() => addLogSet(log, item)}><Plus size={18} /> Série en plus</button>
+              <button type="button" className="btn btn-quiet" onClick={() => addLogSet(log, item)}><Plus size={18} /> {free ? 'Ajouter une série' : 'Série en plus'}</button>
             </section>
           )
         })}
@@ -162,8 +164,10 @@ export function SessionPage() {
   )
 }
 
-function SetRow({ set, number, open, exercise, metrics, suggestion, onToggle, onValidate }: {
+function SetRow({ set, free, number, open, exercise, metrics, suggestion, onToggle, onValidate }: {
   set: SetLog
+  /** Séance libre : rien de prévu, donc pas de colonne « Prévu ». */
+  free: boolean
   number: number
   open: boolean
   exercise: Exercise | undefined
@@ -181,7 +185,7 @@ function SetRow({ set, number, open, exercise, metrics, suggestion, onToggle, on
       <div className="set-grid">
         <button type="button" className="set-open num" onClick={onToggle} aria-expanded={open} aria-label={`Série ${number}`}>
           <b>{number}</b>
-          <span className="muted">{formatValues(set.target, unit) || (set.extra ? 'En plus' : 'Libre')}</span>
+          {!free && <span className="muted">{formatValues(set.target, unit) || (set.extra ? 'En plus' : 'Libre')}</span>}
           <span className="real">{formatValues(set.actual, unit) || '–'}</span>
         </button>
         <button type="button" className="check" aria-pressed={set.done} aria-label={set.done ? `Série ${number} réalisée, corriger` : `Valider la série ${number}`} onClick={set.done ? onToggle : onValidate}>

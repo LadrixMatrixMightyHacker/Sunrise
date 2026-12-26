@@ -62,7 +62,7 @@ export function SessionEditor() {
         <div className="field">
           <span>Type de séance</span>
           <Segmented label="Type de séance" value={sessionKind(session)} options={KIND_OPTIONS} onChange={(k) => patch('plannedSessions', id, kindFlags(k))} />
-          {session.test && <p className="muted small">Test de max : la plus lourde série réussie de chaque exercice devient son « Max testé », visible dans les records.</p>}
+          {session.test && <p className="muted small">Test de max : la plus lourde série réussie de chaque exercice devient son « Max testé » et sert à estimer son 1RM, visibles dans les records.</p>}
           {session.deload && <p className="muted small">Décharge : séance allégée pour récupérer. Baisse les charges ou le volume prévus.</p>}
         </div>
       </details>

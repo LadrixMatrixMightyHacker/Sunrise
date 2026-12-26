@@ -31,7 +31,7 @@ export function SettingsPage() {
             {FORMULAS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
         </label>
-        <p className="muted small">{formula.expression}. Calculé sur les séries réalisées de 1 à {MAX_REPS_FOR_1RM} répétitions ; au-delà, l’estimation n’est plus fiable. Changer de formule recalcule tout l’historique.</p>
+        <p className="muted small">{formula.expression}. Calculé sur les séries de tes séances test, de 1 à {MAX_REPS_FOR_1RM} répétitions ; au-delà, l’estimation n’est plus fiable. Changer de formule recalcule tout l’historique.</p>
       </section>
       <AnimationsCard />
       {import.meta.env.VITE_DEMO && <DemoCard />}
