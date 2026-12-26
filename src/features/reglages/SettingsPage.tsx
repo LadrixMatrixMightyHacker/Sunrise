@@ -208,7 +208,7 @@ function SyncCard() {
 function BackupCard() {
   const [message, setMessage] = useState('')
   const save = async () => {
-    const name = `meso-${isoDate()}.json`
+    const name = `sunrise-${isoDate()}.json`
     const file = new File([await exportBackup()], name, { type: 'application/json' })
     // Sur téléphone, le partage système permet de ranger le fichier où l'on veut.
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
