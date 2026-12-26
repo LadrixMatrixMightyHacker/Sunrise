@@ -264,10 +264,6 @@ function CreditsCard() {
       <dl className="credits">
         <dt>Illustrations des exercices</dt>
         <dd>wger.de, licences {licenses.join(' et ')}. Auteurs : {authors.join(', ')} et contributeurs wger. Chaque fiche indique son auteur.</dd>
-        <dt>Muscles sollicités</dt>
-        <dd>free-exercise-db (domaine public).</dd>
-        <dt>Schéma du corps</dt>
-        <dd>react-body-highlighter (licence MIT).</dd>
         <dt>Police</dt>
         <dd>Inter (licence SIL Open Font).</dd>
       </dl>

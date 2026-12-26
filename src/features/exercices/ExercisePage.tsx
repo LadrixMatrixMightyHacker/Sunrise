@@ -10,8 +10,6 @@ import { confirmAsk, Empty, Page, Segmented } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
 import { ExerciseIcon, Glyph } from '../../ui/icons'
 import { ByExercise } from '../historique/HistoryPage'
-import { MUSCLES, type MuscleInfo } from '../../db/muscles'
-import { BodyMap } from '../../ui/body/BodyMap'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
 import { ExerciseForm } from './ExerciseForm'
 
@@ -38,7 +36,6 @@ export function ExercisePage() {
   const finished = new Set(data.logs.map((l) => l.id))
   const sets = data.sets.filter((s) => finished.has(s.sessionLogId))
   const own = !exercise.builtin
-  const muscles = (MUSCLES[exercise.id] ?? exercise.muscles) as MuscleInfo | undefined
 
   const del = async () => {
     if (!(await confirmAsk({ title: 'Supprimer l’exercice ?', text: `« ${exercise.name} » disparaîtra de la bibliothèque. Les séances déjà enregistrées le gardent.`, confirm: 'Supprimer l’exercice', danger: true }))) return
@@ -82,14 +79,6 @@ export function ExercisePage() {
               </section>
             )
           })()}
-          <section className="card">
-            <h2>Muscles sollicités</h2>
-            {muscles && muscles.primary.length
-              ? <>
-                <BodyMap muscles={muscles} />
-              </>
-              : <p className="muted">{own ? 'Choisis les muscles de cet exercice avec « Modifier ».' : 'Muscles non renseignés.'}</p>}
-          </section>
           <div className="figures card">
             <div className="figure"><b className="num">{new Set(sets.map((s) => s.sessionLogId)).size}</b><span>Séances</span></div>
             <div className="figure"><b className="num">{sets.length}</b><span>Séries réalisées</span></div>
