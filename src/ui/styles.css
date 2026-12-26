@@ -328,9 +328,6 @@ td:last-child, th:last-child { text-align: right; }
 .timer-small { width: 60px; height: 60px; color: inherit; }
 .timer-play { width: 88px; height: 88px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--phase-ink); color: var(--phase-bg); }
 .timer-run[data-phase='prepare'] .timer-play, .timer-run[data-phase='cooldown'] .timer-play, .timer-run[data-phase='done'] .timer-play { background: var(--sr-primary); color: var(--sr-on-primary); }
-.chip-static { display: inline-flex; align-items: center; cursor: default; }
-.chip-static[aria-pressed='false'] { color: var(--muted); opacity: .55; }
-.icon-static { height: 46px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--ink); color: var(--bg); }
 .input:disabled { opacity: 1; color: var(--ink); background: var(--sunk); border-color: transparent; -webkit-text-fill-color: var(--ink); }
 .nowrap { white-space: nowrap; padding-left: 10px; }
 .brand { display: grid; gap: 4px; justify-items: start; padding: 6px 0; }
