@@ -99,7 +99,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .tabs a {
   flex: 1; max-width: 128px; min-height: var(--bar);
   display: grid; place-content: center; justify-items: center; gap: 3px;
-  font-size: 12px; font-weight: 500; color: var(--muted);
+  font-size: 13px; font-weight: 500; color: var(--muted);
 }
 .tabs a.active { color: var(--ink); }
 .tabs a span { display: grid; place-items: center; width: 48px; height: 26px; border-radius: 13px; }
@@ -407,7 +407,7 @@ td:last-child, th:last-child { text-align: right; }
 .gantt-track { position: relative; height: 28px; border-radius: var(--r-sm); background: var(--sunk); }
 .gantt-months { min-height: 20px; }
 .gantt-months .gantt-track { height: 16px; background: none; }
-.gantt-month { position: absolute; top: 0; width: 8.33%; text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); }
+.gantt-month { position: absolute; top: 0; width: 8.33%; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
 .gantt-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .gantt-bar { position: absolute; top: 4px; bottom: 4px; min-width: 3px; border-radius: 6px; background: var(--graphite); }
 .gantt-row[data-state='now'] .gantt-bar { background: var(--ink); }
