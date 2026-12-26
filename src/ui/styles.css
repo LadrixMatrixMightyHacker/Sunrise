@@ -163,7 +163,7 @@ select.input option { background: var(--surface); }
 textarea.input { resize: vertical; min-height: 72px; }
 ::placeholder { color: var(--ghost); opacity: 1; }
 .segmented { display: flex; padding: 3px; border-radius: var(--sr-radius-pill); background: var(--sunk); }
-.segmented button { flex: 1; min-height: 42px; padding: 4px 8px; border: 0; border-radius: var(--sr-radius-pill); background: none; font-weight: 600; font-size: 15px;  color: var(--muted); }
+.segmented button { flex: 1; min-height: 44px; padding: 4px 8px; border: 0; border-radius: var(--sr-radius-pill); background: none; font-weight: 600; font-size: 15px;  color: var(--muted); }
 .segmented button[aria-pressed='true'] { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--muted); }
 .chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--sr-radius-pill); background: var(--surface); font-weight: 550; font-size: 15px; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
@@ -284,7 +284,7 @@ td:last-child, th:last-child { text-align: right; }
 @keyframes sr-line { 0% { transform: scaleX(.12); } 45%, 60% { transform: scaleX(1); } 100% { transform: scaleX(.12); } }
 @media (prefers-reduced-motion: reduce) { .loader .s, .loader .l { animation: none; } }
 .title-time { font-size: 15px; font-style: italic; font-weight: 500; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
-.seg-link { flex: 1; display: grid; place-items: center; min-height: 42px; padding: 4px 8px; border-radius: var(--sr-radius-pill); font-weight: 600; font-size: 15px; color: var(--muted); }
+.seg-link { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 4px 8px; border-radius: var(--sr-radius-pill); font-weight: 600; font-size: 15px; color: var(--muted); }
 .seg-link.active { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--muted); }
 .chart-tall { height: 260px; }
 .chart-radar { height: 300px; }
@@ -402,7 +402,7 @@ td:last-child, th:last-child { text-align: right; }
 .year-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -10px 0; }
 .year-head h2 { text-align: center; }
 .gantt { gap: 6px; padding-inline: 12px; }
-.gantt-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 40px; color: inherit; text-decoration: none; }
+.gantt-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 44px; color: inherit; text-decoration: none; }
 .gantt-label { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gantt-track { position: relative; height: 28px; border-radius: var(--r-sm); background: var(--sunk); }
 .gantt-months { min-height: 20px; }
@@ -430,7 +430,7 @@ td:last-child, th:last-child { text-align: right; }
 .step-line { padding-left: 4px; }
 
 /* Réglages > Écran toujours allumé > Diagnostic. */
-details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+details > summary { cursor: pointer; font-weight: 600; padding: 10px 0; min-height: 44px; }
 .diag { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: var(--sunk); border-radius: var(--r); padding: 10px 12px; margin: 6px 0 10px; }
 
 /* Choix d'un exercice : « Tous » reste en place, les exercices récents défilent à côté. */
