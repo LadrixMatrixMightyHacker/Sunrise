@@ -16,7 +16,7 @@ export const loadAndOneRm: Analysis = {
       { key: 'load', label: 'Charge max', color: 'var(--sr-primary)', points: bestPerDay(sets, (s) => s.actual.load).map((p) => ({ date: p.date, value: p.value })) },
     ]
     if (exercise.metrics.includes('reps'))
-      series.push({ key: '1rm', label: '1RM estimé', color: 'var(--sr-accent)', dashed: true, points: bestPerDay(sets, setOneRm(settings.formula)).map((p) => ({ date: p.date, value: round(p.value) })) })
+      series.push({ key: '1rm', label: '1RM estimé', color: 'var(--sr-accent)', dash: '6 4', points: bestPerDay(sets, setOneRm(settings.formula)).map((p) => ({ date: p.date, value: round(p.value) })) })
     const shown = series.filter((s) => s.points.length)
     if (!shown.length) return <NoData>Aucune série avec charge sur cette période.</NoData>
     const formula = FORMULAS.find((f) => f.id === settings.formula) ?? FORMULAS[0]!

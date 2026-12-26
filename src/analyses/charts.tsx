@@ -122,7 +122,10 @@ export function WeekLine({ weeks, format, formatAxis, axisUnit, caption }: {
  */
 export const SERIES_COLORS = ['var(--sr-primary)', 'var(--sr-accent)', 'var(--sr-warning)', 'var(--sr-success)']
 
-export interface Series { key: string; label: string; color: string; dashed?: boolean; points: TrendPoint[] }
+/** Un tracé par série, pour les distinguer sans la couleur. */
+export const SERIES_DASHES = [undefined, '8 4', '2 4', '10 4 2 4']
+
+export interface Series { key: string; label: string; color: string; dash?: string; points: TrendPoint[] }
 
 /** Plusieurs courbes sur le même axe de temps (charge et 1RM, ou plusieurs exercices). */
 export function MultiTrend({ series, format, caption }: { series: Series[]; format: (v: number) => string; caption: string }) {
@@ -150,8 +153,8 @@ export function MultiTrend({ series, format, caption }: { series: Series[]; form
             <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: 'var(--muted)' }} />
             {series.map((s) => (
               <Line key={s.key} name={s.label} data={s.points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))} dataKey="value" type="linear"
-                stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '6 4' : undefined} isAnimationActive={false}
-                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5 }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} />
+                stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} isAnimationActive={false}
+                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5, strokeDasharray: 'none' }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2, strokeDasharray: 'none' }} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -178,6 +181,7 @@ export function RadarWeb({ axes, current, previous, caption }: {
 }) {
   const data = axes.map((name, i) => ({ name, current: current[i]!, previous: previous?.[i] ?? 0 }))
   return (
+    <>
     <div className="chart chart-radar" role="img" aria-label={caption}>
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} outerRadius="72%" margin={{ top: 8, right: 24, bottom: 8, left: 24 }}>
@@ -189,6 +193,14 @@ export function RadarWeb({ axes, current, previous, caption }: {
         </RadarChart>
       </ResponsiveContainer>
     </div>
+    <details className="table">
+      <summary>Voir les valeurs</summary>
+      <table>
+        <thead><tr><th>Catégorie</th>{previous && <th>Avant</th>}<th>Période choisie</th></tr></thead>
+        <tbody>{data.map((d) => <tr key={d.name}><td>{d.name}</td>{previous && <td>{d.previous}</td>}<td>{d.current}</td></tr>)}</tbody>
+      </table>
+    </details>
+    </>
   )
 }
 
@@ -200,6 +212,7 @@ export function WeekStack({ weeks, keys, caption }: {
   caption: string
 }) {
   return (
+    <>
     <div className="chart chart-tall" role="img" aria-label={caption}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={weeks} margin={margin}>
@@ -221,5 +234,15 @@ export function WeekStack({ weeks, keys, caption }: {
         </BarChart>
       </ResponsiveContainer>
     </div>
+    <details className="table">
+      <summary>Voir les valeurs</summary>
+      <table>
+        <thead><tr><th>Semaine du</th><th>Séances</th></tr></thead>
+        <tbody>{[...weeks].reverse().map((w) => (
+          <tr key={w.week}><td className="nowrap" style={{ paddingLeft: 0 }}>{fmtShort(w.week)}</td><td>{keys.filter((k) => Number(w[k.key]) > 0).map((k) => `${k.label} ${w[k.key]}`).join(', ') || 'Aucune'}</td></tr>
+        ))}</tbody>
+      </table>
+    </details>
+    </>
   )
 }
