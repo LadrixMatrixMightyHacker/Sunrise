@@ -48,4 +48,4 @@ function WeeklyVolume({ sets, library }: GlobalAnalysisProps) {
   )
 }
 
-export const weeklyVolumeAnalysis: Analysis = { id: 'volume', title: 'Volume par semaine', scope: 'global', Component: WeeklyVolume }
+export const weeklyVolumeAnalysis: Analysis = { id: 'volume', title: 'Volume par semaine', scope: 'global', tab: 'general', Component: WeeklyVolume }

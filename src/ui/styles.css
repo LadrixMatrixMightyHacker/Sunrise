@@ -469,3 +469,19 @@ details > summary { cursor: pointer; font-weight: 600; padding: 10px 0; min-heig
   .page-wide > .segmented { width: 100%; max-width: 608px; }
   .page-wide .analyses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Analyse > Suivi : séances faites et complétion. */
+.track-now { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.track-now .figure { display: grid; gap: 4px; align-content: start; }
+.track-now .progress { margin: 4px 0; }
+.track-table td { white-space: nowrap; }
+.track-table .track-bar { width: 100%; padding-inline: 12px 4px; text-align: left; }
+.track-bar > span { display: flex; align-items: center; gap: 6px; padding-right: 24px; }
+.track-bar i { flex: none; height: 12px; min-width: 2px; border-radius: 3px; background: var(--series); }
+
+/* Séance en cours : l'icône de l'exercice ouvre sa fiche dans une fenêtre. */
+.tile-btn { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -4px; padding: 0; border: 0; border-radius: var(--r); background: none; }
+.tile-btn:active { background: var(--sunk); }
+.tile-btn > svg { position: absolute; right: -1px; bottom: -1px; border-radius: 50%; background: var(--surface); color: var(--ink); }
+.ex-info { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.sheet .ex-info .card { padding: 0; }

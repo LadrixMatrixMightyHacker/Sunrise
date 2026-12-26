@@ -9,6 +9,6 @@ import { weeklyVolumeAnalysis } from './weeklyVolume'
 
 /**
  * L'ordre de cette liste est l'ordre d'affichage. Pour ajouter une analyse, voir types.ts.
- * D'abord la progression (charges, course), puis la répartition ; par exercice : courbes, puis records.
+ * Général : toile, course, volume. Exercices : progression des charges, puis par exercice courbes et records.
  */
-export const ANALYSES: Analysis[] = [loadsCombined, running, qualities, weeklyVolumeAnalysis, loadAndOneRm, paceTrend, records]
+export const ANALYSES: Analysis[] = [qualities, running, weeklyVolumeAnalysis, loadsCombined, loadAndOneRm, paceTrend, records]

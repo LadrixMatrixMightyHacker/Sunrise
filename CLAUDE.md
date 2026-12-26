@@ -12,7 +12,7 @@ Node.js 22 ou plus (construit avec 26.15.0). Sous PowerShell, utiliser `npm.cmd`
 2. `npm.cmd run build`
 3. `npm.cmd run preview -- --port 4173`, puis http://localhost:4173 (hors ligne compris)
 
-Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (70 tests) et
+Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (75 tests) et
 `npm.cmd run build` (types compris). La configuration `apercu` de `.claude/launch.json` sert la version construite.
 
 ## Règles du produit
@@ -38,7 +38,7 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 
 - Charte Sunrise « Signal » : tokens dans `design/sunrise/tokens/` (variables `--sr-*`), aucune couleur en dur.
   Thème Auto / Clair / Nuit dans Réglages, propre à l'appareil (`src/ui/theme.ts`, attribut `data-theme`).
-- 3 onglets : Séance, Programme (Planning / Exercices), Analyse (Graphiques / Historique).
+- 3 onglets : Séance, Programme (Planning / Exercices), Analyse (Général / Suivi / Exercices / Poids).
 - Bibliothèque figée (`builtin`, `locked`) : mise à jour en modifiant `src/db/seed.ts` puis en augmentant
   `LIBRARY_VERSION` ; `refreshLibrary` réécrit la bibliothèque au lancement. Un exercice créé peut être figé.
 - « Mésocycle » s'affiche « cycle » (le code garde `mesocycle`).
@@ -95,7 +95,7 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
   l'importe dans Réglages. Table `animations`, hors synchronisation et sauvegarde. Sinon, les dessins wger s'affichent.
 - Bibliothèque : 46 exercices ajoutés (91 en tout), 11 sans animation fidèle.
 
-- `ExerciseSelect` (Historique > Par exercice et Graphiques) : « Tous » ouvre toute la bibliothèque (« Déjà faits » avec
+- `ExerciseSelect` (Analyse > Exercices) : « Tous » ouvre toute la bibliothèque (« Déjà faits » avec
   la dernière série, puis « Jamais faits »), les 8 derniers exercices faits à côté.
 - Analyse > Poids (`src/features/poids/`, calculs dans `src/domain/weight.ts`) : table `weighIns`, une pesée par jour
   (identifiant `poids-AAAA-MM-JJ`), objectif final dans `Settings.weightGoal`, fourchettes min/max par semaine
@@ -106,12 +106,23 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 
 Un commit par point (H1 à H7, M1 à M13, B1 à B11) : `git revert` pour en annuler un seul.
 - Refonte « unslop » annulée le même jour : ne pas reproposer moins de rouge, titres allégés ou boutons en filet gris.
-- Bilan d'un exercice : un seul composant, `ByExercise` (Historique > Par exercice, et fiche > Résultats). Graphiques ne
-  montre que les analyses globales, progression d'abord.
+- Bilan d'un exercice : un seul composant, `ByExercise` (Analyse > Exercices, fiche > Résultats, et en séance).
 - Programme : « Cette semaine » en tête, cycles passés repliés, calendrier sur 12 mois glissants (`YearGantt`).
 - Contours de ce qui se touche ou se remplit : `--edge` (3:1 au moins) ; `--line` reste pour les séparateurs.
 - En séance, `.exercise-head` se colle sous l'en-tête, qui doit garder 64 px de haut.
 - Deux `vite build` en même temps s'annulent : les lancer l'un après l'autre.
+
+## Analyse réorganisée (26/12, soir)
+
+- Sous-onglets : Général (toile, course, volume), Suivi `/analyse/suivi` (indicateurs, puis historique par date),
+  Exercices `/analyse/exercices?exercice=…` (progression des charges, puis `ByExercise`), Poids. Une analyse globale
+  choisit son sous-onglet par `tab` (`src/analyses/types.ts`).
+- Suivi (`src/domain/tracking.ts`, testé) : séances terminées par semaine et par mois, face au programme (faites,
+  manquées, à venir). Une séance prévue faite un autre jour compte comme faite.
+- Complétion : moyenne des séries prévues, séries en plus ignorées. Trois calculs au choix, `Settings.completion` :
+  volume (par défaut), séries, objectifs. Rien de prévu = pas de complétion ; les séances manquées ne comptent pas.
+- Séance en cours : plus de rappel « Dernière fois ». L'icône de l'exercice ouvre `ExerciseInfo` (le contenu de la
+  fiche) dans une fenêtre, sans lien qui ferait quitter la séance.
 
 ## Pièges déjà rencontrés
 

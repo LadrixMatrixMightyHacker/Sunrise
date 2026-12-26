@@ -134,6 +134,8 @@ export interface Settings extends SyncBase {
   keepAwake?: boolean
   /** Objectif final de poids de corps, en kg (Analyse > Poids) ; null ou absent = pas d'objectif. */
   weightGoal?: number | null
+  /** Calcul de la complétion des séances (Analyse > Suivi), voir `COMPLETIONS` ; absent = « volume ». */
+  completion?: string
 }
 
 /** Pesée : une par jour, l'identifiant vient de la date (voir `saveWeighIn`). */
