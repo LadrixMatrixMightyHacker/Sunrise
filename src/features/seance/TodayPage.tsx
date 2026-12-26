@@ -120,7 +120,8 @@ function SessionSummary({ session, library }: { session: PlannedSession; library
           <div key={item.id} className="row">
             <ExerciseIcon exercise={exercise ?? { icon: 'dumbbell', image: null }} color={library.colorOf(exercise)} />
             <div className="grow">
-              <p style={{ fontWeight: 600 }}>{exercise?.name ?? 'Exercice inconnu'}</p>
+              {/* Une sortie longue ne contient souvent que « Sortie longue » : inutile de l'écrire deux fois. */}
+              {exercise?.name !== session.name && <p style={{ fontWeight: 600 }}>{exercise?.name ?? 'Exercice inconnu'}</p>}
               <p className="muted small">{summarizeItem(item, exercise?.distanceUnit ?? 'm')}</p>
             </div>
           </div>
