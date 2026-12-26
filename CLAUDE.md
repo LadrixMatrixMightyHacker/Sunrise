@@ -119,8 +119,9 @@ Un commit par point (H1 à H7, M1 à M13, B1 à B11) : `git revert` pour en annu
   choisit son sous-onglet par `tab` (`src/analyses/types.ts`).
 - Suivi (`src/domain/tracking.ts`, testé) : séances terminées par semaine et par mois, face au programme (faites,
   manquées, à venir). Une séance prévue faite un autre jour compte comme faite.
-- Complétion : moyenne des séries prévues, séries en plus ignorées. Trois calculs au choix, `Settings.completion` :
-  volume (par défaut), séries, objectifs. Rien de prévu = pas de complétion ; les séances manquées ne comptent pas.
+- Complétion d'une séance : moyenne des séries prévues, séries en plus ignorées. Trois calculs au choix, `Settings.completion` :
+  volume (par défaut), séries, objectifs. Rien de prévu = pas de complétion.
+  Par semaine et par mois, une séance manquée compte 0 % (demande de l'utilisateur) ; une séance à venir ne compte pas.
 - Séance en cours : plus de rappel « Dernière fois ». L'icône de l'exercice ouvre `ExerciseInfo` (le contenu de la
   fiche) dans une fenêtre, sans lien qui ferait quitter la séance.
 

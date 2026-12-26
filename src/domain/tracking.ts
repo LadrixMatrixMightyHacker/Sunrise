@@ -71,7 +71,7 @@ export interface PeriodStats {
   plannedDone: number
   missed: number
   left: number
-  /** Complétion moyenne des séances faites qui avaient un prévu ; null s'il n'y en a pas. */
+  /** Complétion moyenne des séances faites qui avaient un prévu, une séance manquée comptant 0 ; null s'il n'y en a pas. */
   completion: number | null
 }
 
@@ -94,9 +94,10 @@ export function periodStats(scope: Scope, start: string, { logs, bySession, plan
   const open = planned.filter((p) => !finished.has(p.id))
   const missed = open.filter((p) => p.date < today).length
   const scores = own.map((l) => completionOf(bySession.get(l.id) ?? [], method)).filter((c) => c !== null)
+  const counted = scores.length + missed
   return {
     scope, start, done: own.length, planned: planned.length, plannedDone: planned.length - open.length, missed, left: open.length - missed,
-    completion: scores.length ? scores.reduce((t, c) => t + c, 0) / scores.length : null,
+    completion: counted ? scores.reduce((t, c) => t + c, 0) / counted : null,
   }
 }
 

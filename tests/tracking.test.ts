@@ -45,8 +45,11 @@ it('compte séances faites, manquées et à venir', () => {
   expect(plan.map((p) => p.date)).toEqual(['2026-12-21', '2026-12-23', '2026-12-26', '2026-12-27', '2026-12-31', '2027-01-01'])
   const data = { logs: [log('1', '2026-12-22', 'a'), log('2', '2026-12-24'), log('3', '2026-11-02')], bySession: new Map([['1', [set({ reps: 10 }, { reps: 5 })]]]), plan, method: 'volume' as const, today: '2026-12-26' }
   // La séance du jour, pas encore faite, est à venir et non manquée.
-  expect(periodStats('week', '2026-12-21', data)).toEqual({ scope: 'week', start: '2026-12-21', done: 2, planned: 4, plannedDone: 1, missed: 1, left: 2, completion: 0.5 })
+  expect(periodStats('week', '2026-12-21', data)).toEqual({ scope: 'week', start: '2026-12-21', done: 2, planned: 4, plannedDone: 1, missed: 1, left: 2, completion: 0.25 })
   expect(periodStats('month', '2026-12-01', data)).toMatchObject({ done: 2, planned: 5, left: 3 })
+  // Que des séances manquées : 0 %. Rien de passé : pas de complétion, et les séances à venir ne la font pas baisser.
+  expect(periodStats('week', '2026-12-21', { ...data, logs: [] }).completion).toBe(0)
+  expect(periodStats('week', '2026-12-28', data)).toMatchObject({ left: 2, completion: null })
   expect(recentPeriods('month', 6, data).map((p) => [p.start, p.done])).toEqual([['2026-12-01', 2], ['2026-11-01', 1]])
   expect(recentPeriods('week', 3, data).map((p) => p.start)).toEqual(['2026-12-21', '2026-12-14', '2026-12-07'])
 })
