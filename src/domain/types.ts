@@ -132,6 +132,16 @@ export interface Settings extends SyncBase {
   lockSound?: boolean
   /** Écran toujours allumé tant que l'appli est ouverte (oui par défaut). */
   keepAwake?: boolean
+  /** Objectif de poids de corps, en kg (Analyse > Poids) ; null ou absent = pas d'objectif. */
+  weightGoal?: number | null
+}
+
+/** Pesée : une par jour, l'identifiant vient de la date (voir `saveWeighIn`). */
+export interface WeighIn extends SyncBase {
+  /** AAAA-MM-JJ. */
+  date: string
+  /** Poids de corps, en kg. */
+  weight: number
 }
 
 /** Une étape d'effort d'un timer fractionné (ex. « Sac » 3 min). */
@@ -177,6 +187,7 @@ export interface Tables {
   setLogs: SetLog
   settings: Settings
   timers: IntervalTimer
+  weighIns: WeighIn
 }
 export type Kind = keyof Tables
 export const KINDS: Kind[] = [
@@ -189,4 +200,5 @@ export const KINDS: Kind[] = [
   'setLogs',
   'settings',
   'timers',
+  'weighIns',
 ]

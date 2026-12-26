@@ -24,6 +24,7 @@ export class MesoDB extends Dexie {
   setLogs!: Table<Tables['setLogs'], string>
   settings!: Table<Tables['settings'], string>
   timers!: Table<Tables['timers'], string>
+  weighIns!: Table<Tables['weighIns'], string>
   /** État local de la synchronisation, jamais envoyé. */
   meta!: Table<MetaRow, string>
   /** Animations importées à la main : privées, propres à l'appareil, ni synchronisées ni sauvegardées. */
@@ -46,6 +47,9 @@ export class MesoDB extends Dexie {
     this.version(2).stores({ timers: 'id, dirty' })
     // Review du 26/12 : animations privées.
     this.version(3).stores({ animations: 'exerciseId' })
+    // Suivi du poids. Le curseur repart de zéro : une version plus ancienne a pu recevoir des pesées
+    // d'un autre appareil sans savoir les ranger, il faut les redemander au serveur.
+    this.version(4).stores({ weighIns: 'id, date, dirty' }).upgrade((tx) => tx.table('meta').delete('cursor'))
     this.on('populate', () => this.seed())
     this.on('ready', () => this.refreshLibrary())
   }

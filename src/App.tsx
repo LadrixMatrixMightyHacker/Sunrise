@@ -22,6 +22,7 @@ import { useWakeLock } from './features/seance/rest'
 
 // Les graphiques pèsent lourd : chargés à la demande, mais mis en cache pour le hors-ligne.
 const AnalysisPage = lazy(() => import('./features/analyse/AnalysisPage'))
+const WeightPage = lazy(() => import('./features/poids/WeightPage'))
 
 // Exercices vit dans Programme, Historique dans Analyse : `also` allume l'onglet sur ces adresses.
 const TABS = [
@@ -59,6 +60,7 @@ function Shell() {
           <Route path="/historique" element={<Navigate to="/analyse/historique" replace />} />
           <Route path="/historique/:logId" element={<LogPage />} />
           <Route path="/analyse" element={<AnalysisPage />} />
+          <Route path="/analyse/poids" element={<WeightPage />} />
           <Route path="/course" element={<RunPage />} />
           <Route path="/timer" element={<TimerPage />} />
           <Route path="/timer/chrono" element={<StopwatchPage />} />

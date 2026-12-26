@@ -1,7 +1,9 @@
-import { Search } from 'lucide-react'
-import { useState } from 'react'
-import type { SetLog } from '../domain/types'
-import { Chip } from './index'
+import { ChevronRight, LayoutGrid, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { fmtShort } from '../domain/dates'
+import { formatValues } from '../domain/metrics'
+import type { Exercise, SetLog } from '../domain/types'
+import { Chip, ScrollRow, Sheet } from './index'
 import type { Library } from './data'
 import { ExerciseIcon } from './icons'
 
@@ -20,42 +22,92 @@ const GROUPS = [
 export const groupOf = (categoryId: string) => (GROUPS.find((g) => (g.cats as readonly string[]).includes(categoryId)) ?? GROUPS[5]).id
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const RECENT = 8
 
 /**
- * Choix d'un exercice parmi ceux qui ont des séries réalisées : filtre par catégorie, recherche,
- * puis des pastilles touchables, les plus travaillés en premier. Pas de liste déroulante à faire défiler.
+ * Choix d'un exercice (review du 26/12) : « Tous » ouvre la bibliothèque entière, et les derniers
+ * exercices faits restent à un appui, sur une seule ligne.
  */
 export function ExerciseSelect({ library, sets, value, onChange }: { library: Library; sets: SetLog[]; value: string; onChange: (id: string) => void }) {
-  const [category, setCategory] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const counts = Map.groupBy(sets, (s) => s.exerciseId)
-  const exercises = [...counts.keys()].flatMap((id) => library.byId.get(id) ?? []).sort((a, b) => counts.get(b.id)!.length - counts.get(a.id)!.length)
-  const groups = GROUPS.filter((g) => exercises.some((e) => groupOf(e.categoryId) === g.id))
-  const shown = exercises.filter((e) => (!category || groupOf(e.categoryId) === category) && plain(e.name).includes(plain(query.trim())))
+  const [open, setOpen] = useState(false)
+  const row = useRef<HTMLDivElement>(null)
+  const { done, never, last } = useMemo(() => {
+    const last = new Map<string, SetLog>()
+    for (const s of sets) {
+      const l = last.get(s.exerciseId)
+      if (!l || s.date > l.date || (s.date === l.date && (s.doneAt ?? 0) > (l.doneAt ?? 0))) last.set(s.exerciseId, s)
+    }
+    return {
+      last,
+      // byId et pas exercises : un exercice supprimé garde son historique.
+      done: [...last.keys()].flatMap((id) => library.byId.get(id) ?? [])
+        .sort((a, b) => last.get(b.id)!.date.localeCompare(last.get(a.id)!.date) || (last.get(b.id)!.doneAt ?? 0) - (last.get(a.id)!.doneAt ?? 0)),
+      never: library.exercises.filter((e) => !last.has(e.id)),
+    }
+  }, [library, sets])
   const selected = library.byId.get(value)
+  const recent = done.slice(0, RECENT)
+  const chips = selected && !recent.includes(selected) ? [selected, ...recent] : recent
+  useEffect(() => {
+    const scroller = row.current?.querySelector('.scroll-x')
+    const chip = scroller?.querySelector('[aria-pressed="true"]')
+    if (!scroller || !chip) return
+    const a = scroller.getBoundingClientRect()
+    const b = chip.getBoundingClientRect()
+    // 44 px de marge de chaque côté : la place des flèches.
+    if (b.left < a.left + 44 || b.right > a.right - 44) scroller.scrollBy({ left: b.left - a.left - 44 })
+  }, [value])
   return (
-    <div className="picker">
+    <>
+      <div ref={row} className="pick-row">
+        <button type="button" className="chip pick-all" onClick={() => setOpen(true)}><LayoutGrid size={16} aria-hidden /> Tous ({done.length + never.length})</button>
+        <ScrollRow>{chips.map((e) => <Chip key={e.id} on={e.id === value} onClick={() => onChange(e.id)}>{e.name}</Chip>)}</ScrollRow>
+      </div>
+      {open && (
+        <Sheet title="Choisir un exercice" onClose={() => setOpen(false)} tall>
+          <AllExercises library={library} done={done} never={never} last={last} value={value} onPick={(id) => { onChange(id); setOpen(false) }} />
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+function AllExercises({ library, done, never, last, value, onPick }: { library: Library; done: Exercise[]; never: Exercise[]; last: Map<string, SetLog>; value: string; onPick: (id: string) => void }) {
+  const [group, setGroup] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const match = (e: Exercise) => (!group || groupOf(e.categoryId) === group) && plain(e.name).includes(plain(query.trim()))
+  const parts = [{ title: 'Déjà faits', list: done.filter(match) }, { title: 'Jamais faits', list: never.filter(match) }].filter((p) => p.list.length)
+  return (
+    <>
       <label className="search">
         <Search size={18} className="muted" />
-        <input type="search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" placeholder={`Rechercher parmi ${done.length + never.length} exercices`} aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
-      <div className="wrap picker-groups" role="group" aria-label="Familles d’exercices">
-        <Chip on={!category} onClick={() => setCategory(null)}>Toutes</Chip>
-        {groups.map((g) => <Chip key={g.id} on={category === g.id} onClick={() => setCategory(category === g.id ? null : g.id)}>{g.label}</Chip>)}
-      </div>
-      <div className="wrap picker-list" role="listbox" aria-label="Exercices">
-        {shown.map((e) => (
-          <button key={e.id} type="button" role="option" aria-selected={e.id === value} className="chip pick" aria-pressed={e.id === value} onClick={() => onChange(e.id)}>{e.name}</button>
-        ))}
-        {!shown.length && <p className="muted small">Aucun exercice ne correspond.</p>}
-      </div>
-      {/* Exercice choisi, en bas de la fenêtre de choix (review du 24/12). */}
-      {selected && (
-        <div className="row picker-current">
-          <ExerciseIcon exercise={selected} color={library.colorOf(selected)} />
-          <span className="grow"><b>{selected.name}</b><span className="muted small" style={{ display: 'block' }}>{counts.get(selected.id)?.length ?? 0} séries réalisées</span></span>
-        </div>
-      )}
-    </div>
+      <ScrollRow>
+        <Chip on={!group} onClick={() => setGroup(null)}>Toutes</Chip>
+        {GROUPS.map((g) => <Chip key={g.id} on={group === g.id} onClick={() => setGroup(group === g.id ? null : g.id)}>{g.label}</Chip>)}
+      </ScrollRow>
+      {parts.map((p) => (
+        <section key={p.title} className="pick-group">
+          <h3>{p.title} <span className="muted">{p.list.length}</span></h3>
+          <div className="list">
+            {p.list.map((e) => {
+              const set = last.get(e.id)
+              return (
+                <button key={e.id} type="button" className="item" aria-pressed={e.id === value} onClick={() => onPick(e.id)}>
+                  <ExerciseIcon exercise={e} color={library.colorOf(e)} />
+                  <span className="grow">
+                    <span className="cut" style={{ display: 'block' }}>{e.name}</span>
+                    {set && <span className="muted small cut num" style={{ display: 'block' }}>{[fmtShort(set.date), formatValues(set.actual, e.distanceUnit)].filter(Boolean).join(', ')}</span>}
+                  </span>
+                  {set && <ChevronRight size={20} className="muted" />}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+      {!parts.length && <p className="muted">Aucun exercice ne correspond.</p>}
+    </>
   )
 }

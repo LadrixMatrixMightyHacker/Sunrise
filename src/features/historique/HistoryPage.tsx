@@ -39,15 +39,17 @@ export function HistoryPage() {
       {view === 'exercice' && data.logs.length > 0 && (
         <>
           <ExerciseSelect library={library} sets={doneSets} value={selected} onChange={(exercice) => setParams({ vue: 'exercice', exercice }, { replace: true })} />
-          <ByExercise sets={doneSets.filter((s) => s.exerciseId === selected)} logs={data.logs} exercise={library.byId.get(selected)} unit={library.byId.get(selected)?.distanceUnit ?? 'm'} formula={settings.formula} />
+          {doneSets.some((s) => s.exerciseId === selected)
+            ? <ByExercise sets={doneSets.filter((s) => s.exerciseId === selected)} logs={data.logs} exercise={library.byId.get(selected)} unit={library.byId.get(selected)?.distanceUnit ?? 'm'} formula={settings.formula} />
+            : <Empty title="Jamais fait"><p>Cet exercice aura son historique ici dès ta première série validée.</p></Empty>}
         </>
       )}
     </Page>
   )
 }
 
-/** Analyse regroupe les graphiques et l'historique, chacun à sa propre adresse. */
-export const AnalyseNav = () => <SubNav label="Vue de l’analyse" links={[{ to: '/analyse', label: 'Graphiques' }, { to: '/analyse/historique', label: 'Historique' }]} />
+/** Analyse regroupe les graphiques, l'historique et le poids, chacun à sa propre adresse. */
+export const AnalyseNav = () => <SubNav label="Vue de l’analyse" links={[{ to: '/analyse', label: 'Graphiques' }, { to: '/analyse/historique', label: 'Historique' }, { to: '/analyse/poids', label: 'Poids' }]} />
 
 function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string, SetLog[]> }) {
   const months = Map.groupBy(logs, (l) => l.date.slice(0, 7))

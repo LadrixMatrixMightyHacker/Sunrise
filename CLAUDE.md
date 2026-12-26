@@ -12,12 +12,12 @@ Node.js 22 ou plus (construit avec 26.15.0). Sous PowerShell, utiliser `npm.cmd`
 2. `npm.cmd run build`
 3. `npm.cmd run preview -- --port 4173`, puis http://localhost:4173 (hors ligne compris)
 
-Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (49 tests) et
+Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (66 tests) et
 `npm.cmd run build` (types compris). La configuration `apercu` de `.claude/launch.json` sert la version construite.
 
 ## Règles du produit
 
-- Ni RPE, ni poids de corps, ni sommeil, ni nutrition. Aucune conversion d'unités.
+- Poids de corps : pesées et objectif dans Analyse > Poids seulement (demande du 26/12). Ni RPE, ni sommeil, ni nutrition. Aucune conversion d'unités.
 - Le repos se définit uniquement à la création. Pendant la séance, on ne saisit que des chiffres, série par série.
 - Prévu et réalisé toujours côte à côte. Une série se valide en un geste.
 - Usage en salle : une main, gros champs, réseau faible. Tout doit marcher hors ligne.
@@ -94,6 +94,12 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
   `scripts/animations.mjs` prépare un fichier depuis exercises-dataset (correspondances dans `SOURCES`) ; l'utilisateur
   l'importe dans Réglages. Table `animations`, hors synchronisation et sauvegarde. Sinon, les dessins wger s'affichent.
 - Bibliothèque : 46 exercices ajoutés (91 en tout), 11 sans animation fidèle.
+
+- `ExerciseSelect` (Historique > Par exercice et Graphiques) : « Tous » ouvre toute la bibliothèque (« Déjà faits » avec
+  la dernière série, puis « Jamais faits »), les 8 derniers exercices faits à côté.
+- Analyse > Poids (`src/features/poids/`, calculs dans `src/domain/weight.ts`) : table `weighIns`, une pesée par jour
+  (identifiant `poids-AAAA-MM-JJ`), objectif dans `Settings.weightGoal`. Démo complétée sans augmenter `DEMO_VERSION`,
+  pour ne pas effacer les appareils : « Recharger les fausses données » dans Réglages les montre.
 
 ## Pièges déjà rencontrés
 
