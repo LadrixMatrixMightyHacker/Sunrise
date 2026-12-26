@@ -25,6 +25,7 @@ export class MesoDB extends Dexie {
   settings!: Table<Tables['settings'], string>
   timers!: Table<Tables['timers'], string>
   weighIns!: Table<Tables['weighIns'], string>
+  weightRanges!: Table<Tables['weightRanges'], string>
   /** État local de la synchronisation, jamais envoyé. */
   meta!: Table<MetaRow, string>
   /** Animations importées à la main : privées, propres à l'appareil, ni synchronisées ni sauvegardées. */
@@ -50,6 +51,8 @@ export class MesoDB extends Dexie {
     // Suivi du poids. Le curseur repart de zéro : une version plus ancienne a pu recevoir des pesées
     // d'un autre appareil sans savoir les ranger, il faut les redemander au serveur.
     this.version(4).stores({ weighIns: 'id, date, dirty' }).upgrade((tx) => tx.table('meta').delete('cursor'))
+    // Fourchettes de poids par semaine et par mois ; curseur remis à zéro pour la même raison.
+    this.version(5).stores({ weightRanges: 'id, start, dirty' }).upgrade((tx) => tx.table('meta').delete('cursor'))
     this.on('populate', () => this.seed())
     this.on('ready', () => this.refreshLibrary())
   }

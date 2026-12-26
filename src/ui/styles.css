@@ -432,3 +432,5 @@ details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .weigh-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .weigh-form > .field { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .weigh-form > .btn, .weigh-form > p { grid-column: 1 / -1; }
+.range-list { margin: 0 -14px; border-radius: 0; }
+.range-span { text-align: center; }

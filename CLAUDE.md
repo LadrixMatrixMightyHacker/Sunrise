@@ -12,7 +12,7 @@ Node.js 22 ou plus (construit avec 26.15.0). Sous PowerShell, utiliser `npm.cmd`
 2. `npm.cmd run build`
 3. `npm.cmd run preview -- --port 4173`, puis http://localhost:4173 (hors ligne compris)
 
-Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (66 tests) et
+Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (70 tests) et
 `npm.cmd run build` (types compris). La configuration `apercu` de `.claude/launch.json` sert la version construite.
 
 ## Règles du produit
@@ -98,7 +98,8 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - `ExerciseSelect` (Historique > Par exercice et Graphiques) : « Tous » ouvre toute la bibliothèque (« Déjà faits » avec
   la dernière série, puis « Jamais faits »), les 8 derniers exercices faits à côté.
 - Analyse > Poids (`src/features/poids/`, calculs dans `src/domain/weight.ts`) : table `weighIns`, une pesée par jour
-  (identifiant `poids-AAAA-MM-JJ`), objectif dans `Settings.weightGoal`. Démo complétée sans augmenter `DEMO_VERSION`,
+  (identifiant `poids-AAAA-MM-JJ`), objectif final dans `Settings.weightGoal`, fourchettes min/max par semaine
+  et par mois dans la table `weightRanges` (une par période, zones grises sur la courbe). Démo complétée sans augmenter `DEMO_VERSION`,
   pour ne pas effacer les appareils : « Recharger les fausses données » dans Réglages les montre.
 
 ## Pièges déjà rencontrés

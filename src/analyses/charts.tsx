@@ -1,5 +1,5 @@
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { addDays, fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
 
 const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12 } } as const
 const margin = { top: 12, right: 12, bottom: 0, left: 0 }
@@ -8,32 +8,42 @@ function Tip({ value, label }: { value: string; label: string }) {
   return <div className="tip"><b className="num">{value}</b><span className="muted">{label}</span></div>
 }
 
+/** Zone entre deux valeurs, du jour `from` au jour `to` compris. */
+export interface Band { from: string; to: string; min: number; max: number; strong?: boolean }
+
 export interface TrendPoint { date: string; value: number; detail?: string }
 
 /** Évolution dans le temps. L'axe respecte les vraies dates : une coupure se voit. */
-export function TrendChart({ points, format, reversed, goal, caption }: {
+export function TrendChart({ points, format, reversed, goal, bands = [], caption }: {
   points: TrendPoint[]
   format: (v: number) => string
   /** Pour une allure : plus bas est meilleur, donc affiché plus haut. */
   reversed?: boolean
   /** Objectif : ligne pointillée horizontale, toujours visible dans le graphique. */
   goal?: number
+  /** Fourchettes visées, en zones grises (`strong` : plus foncée). L'axe des dates va jusqu'à la dernière. */
+  bands?: Band[]
   caption: string
 }) {
   const detailed = points.some((p) => p.detail)
   const data = points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))
+  const time = (iso: string) => parseDate(iso).getTime()
+  const start = time(points[0]!.date)
+  const end = Math.max(time(points.at(-1)!.date), ...bands.map((b) => time(addDays(b.to, 1))))
+  const areas = bands.map((b) => ({ ...b, x1: Math.max(start, time(b.from)), x2: Math.min(end, time(addDays(b.to, 1))) })).filter((b) => b.x2 > b.x1)
   return (
     <>
       <div className="chart" role="img" aria-label={`${caption} : de ${format(points[0]!.value)} à ${format(points.at(-1)!.value)}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={margin}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={(t: number) => fmtShort(isoDate(new Date(t)))} minTickGap={32} {...axis} />
+            <XAxis dataKey="t" type="number" scale="time" domain={bands.length ? [start, end] : ['dataMin', 'dataMax']} tickFormatter={(t: number) => fmtShort(isoDate(new Date(t)))} minTickGap={32} {...axis} />
             <YAxis domain={['auto', 'auto']} reversed={reversed} width={52} tickFormatter={format} tickCount={5} {...axis} />
             <Tooltip cursor={{ stroke: 'var(--muted)', strokeWidth: 1 }} isAnimationActive={false} content={({ active, payload }) => {
               const p = payload?.[0]?.payload as TrendPoint | undefined
               return active && p ? <Tip value={format(p.value)} label={[fmtFull(p.date), p.detail].filter(Boolean).join(', ')} /> : null
             }} />
+            {areas.map((b) => <ReferenceArea key={`${b.from}-${b.to}`} x1={b.x1} x2={b.x2} y1={b.min} y2={b.max} ifOverflow="extendDomain" stroke="none" fill="var(--sr-accent)" fillOpacity={b.strong ? 0.28 : 0.12} />)}
             {goal !== undefined && <ReferenceLine y={goal} ifOverflow="extendDomain" stroke="var(--sr-accent)" strokeWidth={1.5} strokeDasharray="6 4" />}
             <Line dataKey="value" type="linear" stroke="var(--series)" strokeWidth={2} isAnimationActive={false}
               dot={data.length > 30 ? false : { r: 4, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
