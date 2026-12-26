@@ -11,6 +11,8 @@
   --ink: var(--sr-text);
   --muted: var(--sr-text-muted);
   --line: var(--sr-border);
+  /* Contour de ce qui se touche ou se remplit : 3:1 au moins sur la surface, dans les deux thèmes. */
+  --edge: color-mix(in srgb, var(--sr-text-muted) 70%, var(--sr-surface));
   --accent: var(--sr-primary);
   --accent-hover: var(--sr-primary-hover);
   --on-accent: var(--sr-on-primary);
@@ -156,7 +158,7 @@ a.item:active, button.item:active { background: var(--sunk); }
 .field > span, .legend { font-size: 14px; font-weight: 600; color: var(--muted); }
 .input {
   width: 100%; min-height: 48px; padding: 8px 12px;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: 16px;
+  border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--bg); font-size: 16px;
 }
 select.input { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-size: 6px 6px; background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-repeat: no-repeat; }
 select.input option { background: var(--surface); }
@@ -165,11 +167,11 @@ textarea.input { resize: vertical; min-height: 72px; }
 .segmented { display: flex; padding: 3px; border-radius: var(--sr-radius-pill); background: var(--sunk); }
 .segmented button { flex: 1; min-height: 44px; padding: 4px 8px; border: 0; border-radius: var(--sr-radius-pill); background: none; font-weight: 600; font-size: 15px;  color: var(--muted); }
 .segmented button[aria-pressed='true'] { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--muted); }
-.chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--sr-radius-pill); background: var(--surface); font-weight: 550; font-size: 15px; white-space: nowrap; }
+.chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--edge); border-radius: var(--sr-radius-pill); background: var(--surface); font-weight: 550; font-size: 15px; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .scroll-x { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .scroll-x > * { flex: none; }
-.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.stepper { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: var(--r-sm); }
 .stepper button { width: 48px; height: 46px; border: 0; background: none; font-size: 22px; }
 .stepper button:disabled { opacity: .3; }
 .stepper output { min-width: 32px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -334,10 +336,10 @@ td:last-child, th:last-child { text-align: right; }
 .brand { display: grid; gap: 4px; justify-items: start; padding: 6px 0; }
 .brand .logo { width: 172px; height: auto; }
 .manual-tag { display: grid; place-items: center; color: var(--muted); font-style: italic; }
-.check-toggle { border: 1.5px solid var(--line); border-radius: var(--r-sm); width: 44px; height: 44px; }
+.check-toggle { border: 1.5px solid var(--edge); border-radius: var(--r-sm); width: 44px; height: 44px; }
 .check-toggle[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .timer-done { display: inline-flex; align-items: center; gap: 12px; min-height: 120px; padding: 0 44px; border: 0; border-radius: var(--sr-radius-pill); background: var(--phase-ink); color: var(--phase-bg); font-size: 44px; font-weight: 800; margin: 12px 0; }
-.search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--sr-radius-pill); background: var(--bg); }
+.search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--sr-radius-pill); background: var(--bg); }
 .search input { flex: 1; min-width: 0; border: 0; background: none; font-size: 16px; outline: none; }
 /* Le champ n'a pas de contour propre : c'est toute la capsule qui montre le focus. */
 .search:focus-within { outline: 3px solid var(--graphite); outline-offset: 2px; }
