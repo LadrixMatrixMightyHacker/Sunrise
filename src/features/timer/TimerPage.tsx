@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Copy, Flag, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { ChevronRight, Copy, Flag, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -139,7 +139,7 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
       </div>
       <div className="card flat">
         <span className="legend">Exercices d’un round</span>
-        <p className="muted small">La coche remplace la durée par « Fait ? » : le timer attend ta validation avant le repos. Chaque repos se modifie ou se supprime.</p>
+        <p className="muted small">« Sans durée » remplace le temps par un bouton « Fait » : le timer attend ta validation avant le repos. Chaque repos se modifie ou se supprime.</p>
         {d.rest > 0 ? (
           <div className="row">
             <TimeRow label="Repos par défaut" hint="Après chaque exercice qui n’a pas son propre repos, et entre deux rounds" value={d.rest} onChange={(rest) => set({ rest })} />
@@ -162,11 +162,11 @@ function TimerEditor({ timer, asModel, from, onClose, onLaunch, onFromModel }: E
                 <ChevronRight size={18} className="muted" />
               </button>
               <div className="row step-line">
-                <span className="grow muted small">Durée</span>
+                <span className="grow muted small cut">Durée</span>
                 {s.manual
                   ? <span className="input num time-input manual-tag">Fait ?</span>
                   : <MetricInput metric="duration" unit="m" label={`Durée de l’exercice ${i + 1}`} value={s.seconds || undefined} onChange={(v) => setStep(i, { seconds: Math.max(0, Math.round(v ?? 0)) })} className="input num time-input" />}
-                <button type="button" className="icon-btn check-toggle" aria-pressed={!!s.manual} aria-label={`Exercice ${i + 1} à valider par « Fait » au lieu d’une durée`} onClick={() => setStep(i, { manual: !s.manual })}><Check size={20} /></button>
+                <button type="button" className="chip" aria-pressed={!!s.manual} aria-label={`Exercice ${i + 1} à valider par « Fait » au lieu d’une durée`} onClick={() => setStep(i, { manual: !s.manual })}>Sans durée</button>
                 <button type="button" className="icon-btn" aria-label={`Retirer l’exercice ${i + 1}`} disabled={d.steps.length === 1} onClick={() => set({ steps: d.steps.filter((_, j) => j !== i) })}><X size={20} /></button>
               </div>
               {!last && (rest > 0 ? (
