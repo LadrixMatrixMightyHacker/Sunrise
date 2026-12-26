@@ -104,7 +104,7 @@ export function ExercisePage() {
       )}
 
       {tab === 'history' && (sets.length
-        ? <ByExercise sets={sets} logs={data.logs} unit={exercise.distanceUnit} formula={settings.formula} />
+        ? <ByExercise sets={sets} logs={data.logs} exercise={exercise} settings={settings} library={library} />
         : <Empty title="Pas encore de séance"><p>Les séries réalisées de cet exercice apparaîtront ici, séance par séance.</p></Empty>)}
 
       {tab === 'progress' && (sets.length
