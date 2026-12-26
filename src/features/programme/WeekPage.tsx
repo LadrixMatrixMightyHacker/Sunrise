@@ -49,7 +49,7 @@ export function WeekPage() {
           return (
             <section key={day}>
               <div className="section-head" style={{ marginTop: 0 }}>
-                <h3>{day} {!isModel && <span className="muted" style={{ fontWeight: 400 }}>{fmtShort(date)}</span>} {!isModel && date === today && <span className="badge">Aujourd’hui</span>}</h3>
+                <h2 className="h3">{day} {!isModel && <span className="muted" style={{ fontWeight: 400 }}>{fmtShort(date)}</span>} {!isModel && date === today && <span className="badge">Aujourd’hui</span>}</h2>
                 <button type="button" className="icon-btn" aria-label={`Ajouter une séance ${day.toLowerCase()}`} onClick={() => setAddDay(i)}><Plus size={22} /></button>
               </div>
               {list.length > 0 && (
