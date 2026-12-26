@@ -7,7 +7,6 @@ import { Chip, confirmAsk, Segmented, Sheet } from '../../ui'
 import type { Library } from '../../ui/data'
 import { ExerciseIcon, Glyph, ICONS } from '../../ui/icons'
 import { toThumbnail } from './image'
-import { MUSCLE_NAMES, type Muscle } from '../../db/muscles'
 
 const toggle = (list: MetricKey[], k: MetricKey) => METRIC_KEYS.filter((m) => (m === k ? !list.includes(m) : list.includes(m)))
 
@@ -35,8 +34,8 @@ export function ExerciseForm({ library, exercise, initialName = '', onClose, onS
     const name = draft.name.trim()
     if (!name) return setError('Donne un nom à l’exercice.')
     if (!draft.metrics.length) return setError('Choisis au moins un champ à mesurer.')
-    const { categoryId, icon, image, metrics, distanceUnit, muscles } = draft
-    const clean = { name, categoryId, icon, image, metrics, distanceUnit, muscles, locked: lock ? 1 as const : 0 as const }
+    const { categoryId, icon, image, metrics, distanceUnit } = draft
+    const clean = { name, categoryId, icon, image, metrics, distanceUnit, locked: lock ? 1 as const : 0 as const }
     if (exercise) await patch('exercises', exercise.id, clean)
     else onSaved?.(await create('exercises', clean))
     onClose()
@@ -84,23 +83,6 @@ export function ExerciseForm({ library, exercise, initialName = '', onClose, onS
             options={[{ value: 'm', label: 'Mètres' }, { value: 'km', label: 'Kilomètres' }]} />
         </div>
       )}
-      <div className="field">
-        <span className="legend">Muscles (une touche : principal, deux : secondaire, trois : aucun)</span>
-        <div className="wrap">
-          {(Object.keys(MUSCLE_NAMES) as Muscle[]).map((m) => {
-            const mus = draft.muscles ?? { primary: [], secondary: [] }
-            const state = mus.primary.includes(m) ? 'primary' : mus.secondary.includes(m) ? 'secondary' : 'none'
-            const cycle = () => {
-              const primary = mus.primary.filter((x) => x !== m)
-              const secondary = mus.secondary.filter((x) => x !== m)
-              if (state === 'none') primary.push(m)
-              else if (state === 'primary') secondary.push(m)
-              set({ muscles: { primary, secondary } })
-            }
-            return <button key={m} type="button" className="chip muscle-chip" data-level={state} onClick={cycle}>{MUSCLE_NAMES[m]}</button>
-          })}
-        </div>
-      </div>
       <div className="field">
         <span className="legend">Icône ou photo</span>
         <div className="icon-grid">

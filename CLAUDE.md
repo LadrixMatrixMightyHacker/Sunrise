@@ -57,8 +57,6 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - Séance : logo SUNRISE (`SunriseLogo` dans `src/ui/index.tsx`), date dessous en italique ; bouton « Course GPS ».
 - Timer : une étape peut être « Fait ? » (`TimerStep.manual`, durée 0) : le déroulé attend la validation avant le repos.
 - Analyse : sélecteur d'exercice avec recherche, filtres par catégorie, exercices triés par séries (`ExerciseSelect`).
-- Fiche exercice : carte des muscles (`src/ui/body/`, tracés react-body-highlighter MIT ; muscles de free-exercise-db
-  dans `src/db/muscles.ts`, sans leurs photos qui portent un logo). Muscles modifiables dans le formulaire.
 - Course GPS `/course` (`src/features/course/`, calculs testés dans `src/domain/gps.ts`) : trace et splits enregistrés
   dans `SessionLog.track`. En PWA, iPhone verrouillé = plus de position ; les trous sont reliés en ligne droite et
   signalés. Le GPS en arrière-plan demande une app native (Capacitor). Refusé dans l'aperçu claude.ai.
@@ -93,6 +91,15 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - Graisses 400, 500 et 600 seulement ; pas d'italique. Icônes : trait unique réglé dans `styles.css` (`.lucide`).
 - Onglet actif : ligne d'horizon rouge. Le rouge reste à l'action principale, au cycle en cours et aux courbes.
 - Couleur de catégorie : un point sur la tuile (`.tile::after`), l'icône reste neutre.
+
+## Review du 26/12
+
+- Muscles sollicités retirés de l'appli (fiche, formulaire, crédits). `Exercise.muscles` reste dans les types : les
+  muscles déjà saisis sur les exercices perso ne sont pas effacés.
+- Animations des exercices : © Gym visual, usage privé, **jamais dans le dépôt ni sur le site** (tous deux publics).
+  `scripts/animations.mjs` prépare un fichier depuis exercises-dataset (correspondances dans `SOURCES`) ; l'utilisateur
+  l'importe dans Réglages. Table `animations`, hors synchronisation et sauvegarde. Sinon, les dessins wger s'affichent.
+- Bibliothèque : 46 exercices ajoutés (91 en tout), 11 sans animation fidèle.
 
 ## Pièges déjà rencontrés
 

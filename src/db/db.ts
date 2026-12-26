@@ -8,6 +8,12 @@ export interface MetaRow {
   value: string | number | null | CryptoKey
 }
 
+export interface AnimationRow {
+  exerciseId: string
+  /** GIF en data URL, pour rester disponible hors ligne. */
+  data: string
+}
+
 export class MesoDB extends Dexie {
   categories!: Table<Tables['categories'], string>
   exercises!: Table<Tables['exercises'], string>
@@ -20,6 +26,8 @@ export class MesoDB extends Dexie {
   timers!: Table<Tables['timers'], string>
   /** État local de la synchronisation, jamais envoyé. */
   meta!: Table<MetaRow, string>
+  /** Animations importées à la main : privées, propres à l'appareil, ni synchronisées ni sauvegardées. */
+  animations!: Table<AnimationRow, string>
 
   constructor(name = 'meso') {
     super(name)
@@ -36,6 +44,8 @@ export class MesoDB extends Dexie {
     })
     // Bêta 0.1 : timers fractionnés enregistrés.
     this.version(2).stores({ timers: 'id, dirty' })
+    // Review du 26/12 : animations privées.
+    this.version(3).stores({ animations: 'exerciseId' })
     this.on('populate', () => this.seed())
     this.on('ready', () => this.refreshLibrary())
   }

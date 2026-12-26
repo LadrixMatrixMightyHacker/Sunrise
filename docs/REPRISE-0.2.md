@@ -40,10 +40,10 @@ balise meta `claude:search` après `</title>`, puis publier tout `dist/` en mode
 - Tests vitest avec fake-indexeddb, dans `tests/` : domaine, programme, synchro, timer, GPS, review.
 - Organisation du code :
   - `src/domain` : calculs purs (timer, GPS, 1RM, statistiques).
-  - `src/db` : base, bibliothèque, démo, muscles, illustrations.
+  - `src/db` : base, bibliothèque, démo, illustrations.
   - `src/features/*` : écrans.
   - `src/analyses` : un fichier par graphique, ordre dans `index.ts`.
-  - `src/ui` : composants partagés, `styles.css`, `BrandBar`, `ScrollRow`, `body/` (carte des muscles).
+  - `src/ui` : composants partagés, `styles.css`, `BrandBar`, `ScrollRow`.
 - Démo :
   - `src/db/demo.ts` est daté par rapport au jour courant ; `loadDemo.ts` est en `DEMO_VERSION = 5`.
   - Incrémenter cette version pour recharger la démo.
@@ -62,7 +62,7 @@ balise meta `claude:search` après `</title>`, puis publier tout `dist/` en mode
   - Planning : cycles, modèles de cycle, semaines hors cycle, modèles de séance.
   - Exercices : bibliothèque avec recherche et filtres. La catégorie choisie reste dans l'adresse
     (`?cat=…`), et le retour depuis une fiche y ramène.
-  - Fiche exercice : À propos (illustration, puis muscles sollicités), Historique, Progrès.
+  - Fiche exercice : À propos (illustration), Historique, Progrès.
 - **Analyse** : sous-onglets Graphiques et Historique. Ordre des graphiques :
   1. Qualités développées : toile, ou semaine par semaine.
   2. Volume par semaine.
@@ -83,7 +83,7 @@ balise meta `claude:search` après `</title>`, puis publier tout `dist/` en mode
 
 1. **Nom et charte** :
    - Nom Sunrise, charte « Signal » (kit dans `design/sunrise/`, tokens `--sr-*`, aucune couleur en dur).
-   - Rouge Sunrise réservé aux actions et à la carte des muscles.
+   - Rouge Sunrise réservé aux actions.
    - Boutons en pilule, rayons de 8, 16 et 24 px.
 2. **Mode nuit** : réglage Auto, Clair ou Nuit dans Réglages, conforme à la charte.
 3. **Plateforme** :
@@ -103,10 +103,8 @@ balise meta `claude:search` après `</title>`, puis publier tout `dist/` en mode
    - Un exercice sans dessin libre reste sans image.
    - Écartés : les photos free-exercise-db (logo Bodybuilding.com), les images IA et les images avec filigrane.
 6. **Crédits** : légende courte « Auteur, wger.de » sous l'image. Toutes les sources sont dans Réglages > Sources et
-   crédits : wger, free-exercise-db (domaine public), react-body-highlighter (MIT), Inter (OFL).
-7. **Muscles sollicités** :
-   - Schéma face et dos (tracés react-body-highlighter), données free-exercise-db pour les 45 exercices de base.
-   - Les muscles se modifient pour les exercices perso.
+   crédits : wger, Inter (OFL).
+7. **Muscles sollicités** : retirés de l'appli le 26/12.
 8. **Course** : chaque type de course est un exercice de la catégorie Course (endurance, sortie longue, seuil,
    fractionné, piste, côtes, trail, récup), plus le VTT dans Cardio.
 9. **Modèles de cycle** :

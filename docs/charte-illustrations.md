@@ -7,7 +7,7 @@ Objectif : des fiches exercice qui se ressemblent toutes, lisibles d'un coup d'�
 - Pas de rendu 3D ni de photo. Un exercice sans dessin conforme reste sans illustration.
 
 ## 1. Style
-- **Niveaux de gris** uniquement. Le rouge Sunrise reste réservé à la carte des muscles et aux boutons d'action.
+- **Niveaux de gris** uniquement. Le rouge Sunrise reste réservé aux boutons d'action.
 - Le corps entier est visible, de profil ou de trois quarts, avec le matériel utilisé.
 
 ## 2. Contenu
