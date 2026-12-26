@@ -102,6 +102,17 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
   et par mois dans la table `weightRanges` (une par période, zones grises sur la courbe). Démo complétée sans augmenter `DEMO_VERSION`,
   pour ne pas effacer les appareils : « Recharger les fausses données » dans Réglages les montre.
 
+## Revue de design du 26/12 (REVUE_UI.md)
+
+Un commit par point (H1 à H7, M1 à M13, B1 à B11) : `git revert` pour en annuler un seul.
+- Refonte « unslop » annulée le même jour : ne pas reproposer moins de rouge, titres allégés ou boutons en filet gris.
+- Bilan d'un exercice : un seul composant, `ByExercise` (Historique > Par exercice, et fiche > Résultats). Graphiques ne
+  montre que les analyses globales, progression d'abord.
+- Programme : « Cette semaine » en tête, cycles passés repliés, calendrier sur 12 mois glissants (`YearGantt`).
+- Contours de ce qui se touche ou se remplit : `--edge` (3:1 au moins) ; `--line` reste pour les séparateurs.
+- En séance, `.exercise-head` se colle sous l'en-tête, qui doit garder 64 px de haut.
+- Deux `vite build` en même temps s'annulent : les lancer l'un après l'autre.
+
 ## Pièges déjà rencontrés
 
 - `useEffect(() => window.scrollTo(0, 0))` donne un écran blanc : les navigateurs récents renvoient une promesse.

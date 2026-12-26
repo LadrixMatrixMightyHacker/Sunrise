@@ -1,6 +1,11 @@
-import { Lock, Plus } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Lock, Plus, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { METRICS } from '../../domain/metrics'
+import { db } from '../../db/db'
+import { alive } from '../../db/repo'
+import { fmtShort } from '../../domain/dates'
+import { formatValues, METRICS } from '../../domain/metrics'
+import { lastSets } from '../../domain/stats'
 import type { Exercise } from '../../domain/types'
 import { Chip, ScrollRow, Sheet } from '../../ui'
 import type { Library } from '../../ui/data'
@@ -24,10 +29,22 @@ export function ExerciseList({ library, onPick, onCreate, aside, filter, onFilte
   const set = onFilter ?? setOwn
   const setQuery = (q: string) => set({ query: q, category })
   const setCategory = (c: string | null) => set({ query, category: c })
+  const last = useLiveQuery(async () => lastSets(alive(await db.setLogs.toArray()).filter((s) => s.done)), [])
+  /** Dernière performance ; à défaut, ce que l'exercice mesure. */
+  const lastLabel = (e: Exercise) => {
+    const set = last?.get(e.id)
+    return set ? [fmtShort(set.date), formatValues(set.actual, e.distanceUnit)].filter(Boolean).join(', ') : e.metrics.map((m) => METRICS[m].label).join(', ')
+  }
   const found = library.exercises.filter((e) => (!category || e.categoryId === category) && plain(e.name).includes(plain(query.trim())))
   return (
     <>
-      <input className="input" type="search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="row">
+        <label className="search grow">
+          <Search size={18} className="muted" />
+          <input type="search" placeholder="Rechercher" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <button type="button" className="btn" aria-label="Nouvel exercice" onClick={() => onCreate(query.trim())}><Plus size={18} /> Exercice</button>
+      </div>
       <ScrollRow>
         <Chip on={!category} onClick={() => setCategory(null)}>Tous</Chip>
         {library.categories.map((c) => <Chip key={c.id} on={category === c.id} onClick={() => setCategory(category === c.id ? null : c.id)}>{c.name}</Chip>)}
@@ -39,16 +56,15 @@ export function ExerciseList({ library, onPick, onCreate, aside, filter, onFilte
               <ExerciseIcon exercise={e} color={library.colorOf(e)} />
               <span className="grow">
                 <span style={{ display: 'block' }}>{e.name}</span>
-                <span className="muted small">{e.metrics.map((m) => METRICS[m].label).join(', ')}</span>
+                <span className="muted small cut num" style={{ display: 'block' }}>{lastLabel(e)}</span>
               </span>
               {!!e.locked && !e.builtin && <Lock size={16} className="muted" aria-label="Figé" />}
             </button>
           ))}
         </div>
       )}
-      <button type="button" className="btn" onClick={() => onCreate(query.trim())}>
-        <Plus size={20} /> {query.trim() && !found.length ? `Créer « ${query.trim()} »` : 'Nouvel exercice'}
-      </button>
+      {!found.length && <p className="muted">Aucun exercice ne correspond.</p>}
+      {!found.length && query.trim() && <button type="button" className="btn" onClick={() => onCreate(query.trim())}><Plus size={20} /> Créer « {query.trim()} »</button>}
       {aside}
     </>
   )

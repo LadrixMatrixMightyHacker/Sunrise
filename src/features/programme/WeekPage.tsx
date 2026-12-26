@@ -1,4 +1,4 @@
-import { BatteryCharging, Copy, EllipsisVertical, Plus, Trash2, Trophy } from 'lucide-react'
+import { BatteryCharging, Check, Copy, EllipsisVertical, Plus, Trash2, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -18,10 +18,11 @@ export function WeekPage() {
   const [addDay, setAddDay] = useState<number | null>(null)
   const [menu, setMenu] = useState<PlannedSession | null>(null)
   const [duplicating, setDuplicating] = useState(false)
-  const data = useLiveQuery(async () => ({ week: await db.weeks.get(id), sessions: await sessionsOf(id) }), [id])
+  const data = useLiveQuery(async () => ({ week: await db.weeks.get(id), sessions: await sessionsOf(id),
+    done: new Set(alive(await db.sessionLogs.toArray()).filter((l) => l.finishedAt).map((l) => l.plannedSessionId)) }), [id])
   const cycles = useLiveQuery(async () => alive(await db.mesocycles.toArray()).filter((m) => !m.template).sort((a, b) => a.name.localeCompare(b.name, 'fr')), []) ?? []
   if (!data?.week || !library) return null
-  const { week, sessions } = data
+  const { week, sessions, done } = data
   const isModel = isTemplateWeek(week)
   const back = week.mesocycleId ? `/programme/cycle/${week.mesocycleId}` : '/programme'
   const today = isoDate()
@@ -48,7 +49,7 @@ export function WeekPage() {
           return (
             <section key={day}>
               <div className="section-head" style={{ marginTop: 0 }}>
-                <h3>{day} {!isModel && <span className="muted" style={{ fontWeight: 400 }}>{fmtShort(date)}</span>} {!isModel && date === today && <span className="badge">Aujourd’hui</span>}</h3>
+                <h2 className="h3">{day} {!isModel && <span className="muted" style={{ fontWeight: 400 }}>{fmtShort(date)}</span>} {!isModel && date === today && <span className="badge">Aujourd’hui</span>}</h2>
                 <button type="button" className="icon-btn" aria-label={`Ajouter une séance ${day.toLowerCase()}`} onClick={() => setAddDay(i)}><Plus size={22} /></button>
               </div>
               {list.length > 0 && (
@@ -62,6 +63,7 @@ export function WeekPage() {
                             {s.items.map((it) => library.byId.get(it.exerciseId)?.name).filter(Boolean).join(', ') || 'Aucun exercice'}
                           </span>
                         </span>
+                        {done.has(s.id) && <span className="badge badge-done"><Check size={14} /> Réalisée</span>}
                       </Link>
                       <button type="button" className="icon-btn" aria-label={`Actions pour ${s.name}`} onClick={() => setMenu(s)}><EllipsisVertical size={20} /></button>
                     </div>

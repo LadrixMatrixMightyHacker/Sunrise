@@ -130,7 +130,7 @@ export function RunPage() {
           : <button type="button" className="btn" onClick={() => { startKeepingScreenOn(); save({ ...run, pausedAt: null, pausedTotal: run.pausedTotal + Date.now() - run.pausedAt! }) }}><Play size={20} /> Reprendre</button>}
         <button type="button" className="btn btn-primary" onClick={finish}><Square size={18} /> Terminer</button>
       </div>
-      <p className="muted small">Durée totale depuis le départ : {formatLength(Date.now() - run.startedAt)}.</p>
+      {run.pausedTotal > 0 && <p className="muted small">Durée totale depuis le départ : {formatLength(Date.now() - run.startedAt)}, pauses comprises.</p>}
       <button type="button" className="btn btn-quiet btn-danger" onClick={async () => {
         if (await confirmAsk({ title: 'Abandonner la course ?', text: 'Rien ne sera enregistré.', confirm: 'Abandonner', danger: true })) { save(null); nav('/') }
       }}>Abandonner</button>

@@ -142,11 +142,13 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
  * Champ numérique unique de l'application. Il garde son propre texte pendant la frappe,
  * sinon « 102, » serait réécrit en « 102 » avant qu'on ait tapé la décimale.
  */
-export function MetricInput({ metric, unit, value, placeholder, onChange, className, label, onEnter }: {
+export function MetricInput({ metric, unit, value, placeholder, hint, onChange, className, label, onEnter }: {
   metric: MetricKey
   unit: DistanceUnit
   value: number | undefined
   placeholder?: number | undefined
+  /** Texte d'un champ vide, à la place de « 0 » : un chiffre gris se lit comme une valeur déjà saisie. */
+  hint?: string
   onChange: (v: number | undefined) => void
   className?: string
   label: string
@@ -163,7 +165,7 @@ export function MetricInput({ metric, unit, value, placeholder, onChange, classN
       enterKeyHint="done"
       aria-label={label}
       value={text ?? toInput(metric, value, unit)}
-      placeholder={placeholder === undefined ? (time ? '0:00' : '0') : toInput(metric, placeholder, unit)}
+      placeholder={hint ?? (placeholder === undefined ? (time ? '0:00' : '0') : toInput(metric, placeholder, unit))}
       onFocus={(e) => {
         setText(toInput(metric, value, unit))
         const el = e.currentTarget

@@ -7,5 +7,8 @@ import { running } from './running'
 import type { Analysis } from './types'
 import { weeklyVolumeAnalysis } from './weeklyVolume'
 
-/** L'ordre de cette liste est l'ordre d'affichage. Pour ajouter une analyse, voir types.ts. */
-export const ANALYSES: Analysis[] = [qualities, weeklyVolumeAnalysis, loadsCombined, running, records, loadAndOneRm, paceTrend]
+/**
+ * L'ordre de cette liste est l'ordre d'affichage. Pour ajouter une analyse, voir types.ts.
+ * D'abord la progression (charges, course), puis la répartition ; par exercice : courbes, puis records.
+ */
+export const ANALYSES: Analysis[] = [loadsCombined, running, qualities, weeklyVolumeAnalysis, loadAndOneRm, paceTrend, records]

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatNumber } from '../domain/metrics'
 import { bestPerDay } from '../domain/stats'
 import { Chip, ScrollRow } from '../ui'
-import { MultiTrend, NoData, SERIES_COLORS } from './charts'
+import { MultiTrend, NoData, SERIES_COLORS, SERIES_DASHES } from './charts'
 import type { Analysis, GlobalAnalysisProps } from './types'
 
 const MAX = SERIES_COLORS.length
@@ -18,7 +18,7 @@ function LoadsCombined({ sets, library }: GlobalAnalysisProps) {
   if (!ranked.length) return <NoData>Aucune série avec charge sur cette période.</NoData>
   const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-MAX))
   const series = chosen.map((id, i) => ({
-    key: id, label: library.byId.get(id)!.name, color: SERIES_COLORS[i]!,
+    key: id, label: library.byId.get(id)!.name, color: SERIES_COLORS[i]!, dash: SERIES_DASHES[i],
     points: bestPerDay(counts.get(id)!, (s) => s.actual.load).map((p) => ({ date: p.date, value: p.value })),
   }))
   return (

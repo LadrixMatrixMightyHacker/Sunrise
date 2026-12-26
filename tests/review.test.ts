@@ -3,14 +3,20 @@ import { beforeEach, expect, it } from 'vitest'
 import { db } from '../src/db/db'
 import { patch } from '../src/db/repo'
 import { LIBRARY_VERSION, seedExercises } from '../src/db/seed'
-import { doneLabel } from '../src/domain/metrics'
+import { sessionTotals } from '../src/domain/stats'
+import type { SetLog } from '../src/domain/types'
 
 beforeEach(() => db.reset())
 
-it('accorde « série réalisée » avec le nombre réalisé', () => {
-  expect(doneLabel(1, 1)).toBe('1 série réalisée sur 1')
-  expect(doneLabel(0, 3)).toBe('0 série réalisée sur 3')
-  expect(doneLabel(3, 5)).toBe('3 séries réalisées sur 5')
+it('résume une séance : distance, allure moyenne et tonnage des séries réalisées seulement', () => {
+  const set = (actual: SetLog['actual'], done = true) => ({ actual, done }) as SetLog
+  const run = sessionTotals([set({ distance: 1000, duration: 300 }), set({ distance: 3000, duration: 1020 }), set({ distance: 500 }), set({ distance: 9000 }, false)])
+  expect(run.distance).toBe(4500)
+  expect(run.pace).toBe(330)
+  const force = sessionTotals([set({ reps: 5, load: 100 }), set({ reps: 5, load: 110 }, false)])
+  expect(force.done).toHaveLength(1)
+  expect(force.tonnage).toBe(500)
+  expect(force.pace).toBeNull()
 })
 
 it('livre une bibliothèque figée', async () => {

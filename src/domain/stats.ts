@@ -74,3 +74,25 @@ export function weeklyVolume(sets: SetLog[], key: VolumeKey, until: string): { w
   for (let w = weeks[0]!; w <= last; w = addDays(w, 7)) out.push({ week: w, value: totals.get(w) ?? 0 })
   return out
 }
+/** Totaux d'une séance : distance en mètres, allure moyenne des séries chronométrées (s/km), tonnage. */
+export function sessionTotals(sets: SetLog[]) {
+  const done = sets.filter((s) => s.done)
+  const timed = done.filter((s) => s.actual.distance && s.actual.duration)
+  const timedDistance = timed.reduce((t, s) => t + s.actual.distance!, 0)
+  return {
+    done,
+    distance: done.reduce((t, s) => t + (s.actual.distance ?? 0), 0),
+    pace: timedDistance > 0 ? Math.round((timed.reduce((t, s) => t + s.actual.duration!, 0) / timedDistance) * 1000) : null,
+    tonnage: done.reduce((t, s) => t + VOLUMES.tonnage.of(s), 0),
+  }
+}
+
+/** Dernière série réalisée de chaque exercice. */
+export function lastSets(sets: SetLog[]): Map<string, SetLog> {
+  const last = new Map<string, SetLog>()
+  for (const s of sets) {
+    const l = last.get(s.exerciseId)
+    if (!l || s.date > l.date || (s.date === l.date && (s.doneAt ?? 0) > (l.doneAt ?? 0))) last.set(s.exerciseId, s)
+  }
+  return last
+}

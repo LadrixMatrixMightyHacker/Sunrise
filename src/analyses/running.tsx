@@ -43,7 +43,7 @@ function Running({ sets, library }: GlobalAnalysisProps) {
       {weeks.some((w) => w.value > 0) && <WeekLine caption="Distance par semaine" weeks={weeks} format={km} formatAxis={(v) => formatNumber(v / 1000, 0)} axisUnit={1000} />}
       {!type && byType.length > 1 && (
         <table>
-          <thead><tr><th>Type</th><th className="nowrap">Sorties</th><th className="nowrap">km</th><th className="nowrap">Allure max</th></tr></thead>
+          <thead><tr><th>Type</th><th className="nowrap">Sorties</th><th className="nowrap">km</th><th className="nowrap">Meilleure</th></tr></thead>
           <tbody>{byType.map((t) => <tr key={t.id}><td>{t.name}</td><td className="nowrap">{t.count}</td><td className="nowrap">{formatNumber(t.km / 1000, 0)}</td><td className="nowrap">{t.best ? formatTime(t.best) : '–'}</td></tr>)}</tbody>
         </table>
       )}

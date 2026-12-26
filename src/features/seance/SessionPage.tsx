@@ -104,7 +104,7 @@ export function SessionPage() {
           if (!sets.length) return null
           return (
             <section key={item.id} className="card">
-              <div className="row">
+              <div className="row exercise-head">
                 <ExerciseIcon exercise={exercise ?? { icon: 'dumbbell', image: null }} color={library.colorOf(exercise)} />
                 <div className="grow">
                   <h2>{exercise?.name ?? 'Exercice inconnu'}</h2>

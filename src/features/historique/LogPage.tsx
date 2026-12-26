@@ -7,7 +7,7 @@ import { deleteLog } from '../../db/program'
 import { alive, patch } from '../../db/repo'
 import { capitalize, fmtFull } from '../../domain/dates'
 import { formatLength, formatNumber, formatTime, formatValues } from '../../domain/metrics'
-import { VOLUMES } from '../../domain/stats'
+import { sessionTotals } from '../../domain/stats'
 import { confirmAsk, Page, TimedTitle } from '../../ui'
 import { useLibrary } from '../../ui/data'
 import { ExerciseIcon } from '../../ui/icons'
@@ -25,13 +25,7 @@ export function LogPage() {
   if (!data || !library) return null
   const { log, sets } = data
   if (!log || log.deleted) return <Page title="Séance introuvable" back="/analyse/historique"><p className="muted">Cette séance a été supprimée.</p></Page>
-  const done = sets.filter((s) => s.done)
-  const tonnage = done.reduce((t, s) => t + VOLUMES.tonnage.of(s), 0)
-  // Course, vélo… : distance cumulée (en mètres) et allure moyenne sur les séries chronométrées.
-  const distance = done.reduce((t, s) => t + (s.actual.distance ?? 0), 0)
-  const timed = done.filter((s) => s.actual.distance && s.actual.duration)
-  const timedDistance = timed.reduce((t, s) => t + s.actual.distance!, 0)
-  const pace = timedDistance > 0 ? Math.round((timed.reduce((t, s) => t + s.actual.duration!, 0) / timedDistance) * 1000) : null
+  const { done, distance, pace, tonnage } = sessionTotals(sets)
 
   const changeDate = async (date: string) => {
     await patch('sessionLogs', log.id, { date })

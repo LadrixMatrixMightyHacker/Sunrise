@@ -13,6 +13,8 @@ export const ICONS: Record<string, LucideIcon> = {
   flame: Flame, zap: Zap, person: PersonStanding, stretch: StretchHorizontal, move: Move, anchor: Anchor, goal: Goal,
   ball: Volleyball, medal: Medal, trophy: Trophy,
 }
+/** Noms lus par les lecteurs d'écran. */
+export const COLOR_NAMES: Record<string, string> = { blue: 'bleu', green: 'vert', teal: 'turquoise', red: 'rouge', orange: 'orange', violet: 'violet', pink: 'rose', gray: 'gris' }
 export const COLORS = ['blue', 'green', 'teal', 'red', 'orange', 'violet', 'pink', 'gray']
 
 export function Glyph({ name, size = 20 }: { name: string; size?: number }) {

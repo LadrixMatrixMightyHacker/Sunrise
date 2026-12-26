@@ -6,6 +6,7 @@ import { isoDate } from '../../domain/dates'
 import { FORMULAS, MAX_REPS_FOR_1RM } from '../../domain/oneRm'
 import { changePassphrase, enterPassphrase, replaceLocalData, signIn, signOut, signUp, syncNow, useSyncStatus, type PassphraseMode } from '../../sync/manager'
 import { confirmAsk, Page, Segmented } from '../../ui'
+import type { Settings } from '../../domain/types'
 import { useSettings } from '../../ui/data'
 import { setTheme, useTheme } from '../../ui/theme'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
@@ -18,8 +19,10 @@ export function SettingsPage() {
   const formula = FORMULAS.find((f) => f.id === settings.formula) ?? FORMULAS[0]!
   return (
     <Page title="Réglages" back="/">
+      <BackupCard />
+      <SyncCard />
+      <EffortCard settings={settings} />
       <ThemeCard />
-      {import.meta.env.VITE_DEMO && <DemoCard />}
       <section className="card">
         <h2>1RM estimé</h2>
         <label className="field">
@@ -30,21 +33,8 @@ export function SettingsPage() {
         </label>
         <p className="muted small">{formula.expression}. Calculé sur les séries réalisées de 1 à {MAX_REPS_FOR_1RM} répétitions ; au-delà, l’estimation n’est plus fiable. Changer de formule recalcule tout l’historique.</p>
       </section>
-      <section className="card">
-        <h2>Chrono de repos</h2>
-        <Segmented label="Son de fin de repos" value={settings.restSound ? 'on' : 'off'} options={[{ value: 'on', label: 'Avec son' }, { value: 'off', label: 'Sans son' }]}
-          onChange={(v) => patch('settings', SETTINGS_ID, { restSound: v === 'on' })} />
-      </section>
-      <ScreenCard keepAwake={settings.keepAwake !== false} />
-      <section className="card">
-        <h2>Bips du timer écran verrouillé</h2>
-        <Segmented label="Bips du timer écran verrouillé" value={settings.lockSound ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
-          onChange={(v) => patch('settings', SETTINGS_ID, { lockSound: v === 'on' })} />
-        <p className="muted small">Écran verrouillé, une appli web ne peut plus déclencher de son. Avec « Oui », le timer joue une bande-son préparée d’avance (silences et bips) qui continue écran verrouillé. Contrepartie : l’iPhone met ta musique en pause pendant le timer. Avec « Non », l’écran reste allumé et les bips passent par-dessus la musique.</p>
-      </section>
-      <SyncCard />
       <AnimationsCard />
-      <BackupCard />
+      {import.meta.env.VITE_DEMO && <DemoCard />}
       <CreditsCard />
     </Page>
   )
@@ -218,7 +208,7 @@ function SyncCard() {
 function BackupCard() {
   const [message, setMessage] = useState('')
   const save = async () => {
-    const name = `meso-${isoDate()}.json`
+    const name = `sunrise-${isoDate()}.json`
     const file = new File([await exportBackup()], name, { type: 'application/json' })
     // Sur téléphone, le partage système permet de ranger le fichier où l'on veut.
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
@@ -307,18 +297,34 @@ function CreditsCard() {
   )
 }
 
-/** Écran toujours allumé, et ce que voit l'appli quand l'écran se verrouille quand même. */
-function ScreenCard({ keepAwake }: { keepAwake: boolean }) {
+const NO_YES = [{ value: 'off' as const, label: 'Non' }, { value: 'on' as const, label: 'Oui' }]
+
+/** Tout ce qui se passe pendant une séance, un timer ou une course : son, écran, bips. */
+function EffortCard({ settings }: { settings: Settings }) {
   const report = useWakeReport()
   const [copied, setCopied] = useState(false)
   return (
     <section className="card">
-      <h2>Écran toujours allumé</h2>
-      <Segmented label="Écran toujours allumé" value={keepAwake ? 'on' : 'off'} options={[{ value: 'off', label: 'Non' }, { value: 'on', label: 'Oui' }]}
-        onChange={(v) => patch('settings', SETTINGS_ID, { keepAwake: v === 'on' })} />
-      <p className="muted small">Avec « Oui », l’écran ne se met pas en veille tant que Sunrise est ouverte. Sinon, seulement pendant une séance, un chrono ou une course.</p>
+      <h2>Pendant l’effort</h2>
+      <div className="field">
+        <span className="legend">Son de fin de repos</span>
+        <Segmented label="Son de fin de repos" value={settings.restSound ? 'on' : 'off'} options={NO_YES}
+          onChange={(v) => patch('settings', SETTINGS_ID, { restSound: v === 'on' })} />
+      </div>
+      <div className="field">
+        <span className="legend">Écran toujours allumé</span>
+        <Segmented label="Écran toujours allumé" value={settings.keepAwake !== false ? 'on' : 'off'} options={NO_YES}
+          onChange={(v) => patch('settings', SETTINGS_ID, { keepAwake: v === 'on' })} />
+        <p className="muted small">Avec « Non », l’écran reste allumé seulement pendant une séance, un chrono ou une course.</p>
+      </div>
+      <div className="field">
+        <span className="legend">Bips du timer écran verrouillé</span>
+        <Segmented label="Bips du timer écran verrouillé" value={settings.lockSound ? 'on' : 'off'} options={NO_YES}
+          onChange={(v) => patch('settings', SETTINGS_ID, { lockSound: v === 'on' })} />
+        <p className="muted small">Avec « Oui », l’iPhone met ta musique en pause pendant le timer.</p>
+      </div>
       <details>
-        <summary>Diagnostic</summary>
+        <summary>Diagnostic de l’écran</summary>
         <pre className="diag">{report.join('\n')}</pre>
         <button type="button" className="btn" onClick={() => { void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true)) }}>{copied ? 'Copié' : 'Copier le diagnostic'}</button>
       </details>

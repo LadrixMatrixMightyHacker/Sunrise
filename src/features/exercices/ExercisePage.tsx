@@ -2,21 +2,20 @@ import { Lock, LockOpen, Pencil, Trash2 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { ANALYSES } from '../../analyses'
 import { db } from '../../db/db'
 import { alive, patch, remove } from '../../db/repo'
-import { METRIC_KEYS, METRICS } from '../../domain/metrics'
+import { METRICS } from '../../domain/metrics'
 import { confirmAsk, Empty, Page, Segmented } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
-import { ExerciseIcon, Glyph } from '../../ui/icons'
+import { ExerciseIcon } from '../../ui/icons'
 import { ByExercise } from '../historique/HistoryPage'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
 import { ANIMATION_CREDIT } from '../../db/animations'
 import { ExerciseForm } from './ExerciseForm'
 
-type Tab = 'about' | 'history' | 'progress'
+type Tab = 'about' | 'results'
 
-/** Fiche exercice : À propos (champs figés visibles), Historique et Progrès de cet exercice. */
+/** Fiche exercice : À propos (mouvement, puis l'essentiel) et Résultats, le même bilan que dans Historique. */
 export function ExercisePage() {
   const { id = '' } = useParams()
   // Retour vers la bibliothèque telle qu'on l'a laissée (catégorie, recherche).
@@ -49,26 +48,10 @@ export function ExercisePage() {
     <Page title={exercise.name} back={back}
       action={own && !exercise.locked ? <button type="button" className="btn btn-quiet" onClick={() => setEditing(true)}><Pencil size={18} /> Modifier</button> : undefined}>
       <Segmented label="Partie de la fiche" value={tab} onChange={setTab}
-        options={[{ value: 'about', label: 'À propos' }, { value: 'history', label: 'Historique' }, { value: 'progress', label: 'Progrès' }]} />
+        options={[{ value: 'about', label: 'À propos' }, { value: 'results', label: 'Résultats' }]} />
 
       {tab === 'about' && (
         <>
-          <section className="card">
-            <div className="row">
-              <ExerciseIcon exercise={exercise} color={category?.color} large />
-              <label className="field grow"><span>Nom</span><input className="input" value={exercise.name} disabled /></label>
-            </div>
-            <label className="field"><span>Catégorie</span><input className="input" value={category?.name ?? 'Sans catégorie'} disabled /></label>
-            <div className="field">
-              <span className="legend">Champs mesurés</span>
-              <div className="wrap">{METRIC_KEYS.map((k) => <span key={k} className="chip chip-static" aria-pressed={exercise.metrics.includes(k)}>{METRICS[k].label}</span>)}</div>
-            </div>
-            {exercise.metrics.includes('distance') && <p className="muted small">Distance en {exercise.distanceUnit === 'km' ? 'kilomètres' : 'mètres'}.</p>}
-            <div className="field">
-              <span className="legend">Icône</span>
-              <div className="icon-grid"><span className="icon-static"><Glyph name={exercise.icon} size={22} /></span></div>
-            </div>
-          </section>
           {animation && (
             <section className="card">
               <h2>Animation</h2>
@@ -88,10 +71,16 @@ export function ExercisePage() {
               </section>
             )
           })()}
-          <div className="figures card">
-            <div className="figure"><b className="num">{new Set(sets.map((s) => s.sessionLogId)).size}</b><span>Séances</span></div>
-            <div className="figure"><b className="num">{sets.length}</b><span>Séries réalisées</span></div>
-          </div>
+          <section className="card">
+            <div className="row">
+              <ExerciseIcon exercise={exercise} color={category?.color} />
+              <div className="grow">
+                <p style={{ fontWeight: 600 }}>{category?.name ?? 'Sans catégorie'}</p>
+                <p className="muted small">Mesure : {exercise.metrics.map((k) => METRICS[k].label + (k === 'distance' ? ` (${exercise.distanceUnit})` : '')).join(', ')}</p>
+              </div>
+            </div>
+            <p className="muted">{sets.length ? `${new Set(sets.map((s) => s.sessionLogId)).size} séance${new Set(sets.map((s) => s.sessionLogId)).size > 1 ? 's' : ''}, ${sets.length} série${sets.length > 1 ? 's' : ''} réalisée${sets.length > 1 ? 's' : ''}.` : 'Jamais fait pour l’instant.'}</p>
+          </section>
           {own && (
             <div className="stack">
               {exercise.locked
@@ -103,15 +92,9 @@ export function ExercisePage() {
         </>
       )}
 
-      {tab === 'history' && (sets.length
-        ? <ByExercise sets={sets} logs={data.logs} unit={exercise.distanceUnit} formula={settings.formula} />
-        : <Empty title="Pas encore de séance"><p>Les séries réalisées de cet exercice apparaîtront ici, séance par séance.</p></Empty>)}
-
-      {tab === 'progress' && (sets.length
-        ? ANALYSES.map((a) => a.scope === 'exercise' && a.applies(exercise) && (
-          <section key={a.id} className="card"><h2>{a.title}</h2><a.Component sets={sets} exercise={exercise} settings={settings} library={library} /></section>
-        ))
-        : <Empty title="Pas encore de progrès à montrer"><p>Records, charge et 1RM estimé s’afficheront après les premières séances.</p></Empty>)}
+      {tab === 'results' && (sets.length
+        ? <ByExercise sets={sets} logs={data.logs} exercise={exercise} settings={settings} library={library} />
+        : <Empty title="Pas encore de résultat"><p>Courbes, records et séances s’afficheront après ta première série validée.</p></Empty>)}
 
       {editing && <ExerciseForm library={library} exercise={exercise} onClose={() => setEditing(false)} />}
     </Page>

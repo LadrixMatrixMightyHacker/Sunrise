@@ -5,7 +5,7 @@ import { METRIC_KEYS, METRICS } from '../../domain/metrics'
 import type { Category } from '../../domain/types'
 import { Chip, confirmAsk, Sheet } from '../../ui'
 import type { Library } from '../../ui/data'
-import { COLORS, ExerciseIcon, Glyph, ICONS } from '../../ui/icons'
+import { COLOR_NAMES, COLORS, ExerciseIcon, Glyph, ICONS } from '../../ui/icons'
 
 /** Ajouter un sport = ajouter une catégorie, sans toucher au code. */
 export function CategorySheet({ library, onClose }: { library: Library; onClose: () => void }) {
@@ -80,7 +80,7 @@ function CategoryForm({ library, category, onClose }: { library: Library; catego
       <div className="field">
         <span className="legend">Couleur et icône</span>
         <div className="icon-grid">
-          {COLORS.map((c) => <button key={c} type="button" className="swatch" data-color={c} aria-label={`Couleur ${c}`} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })} />)}
+          {COLORS.map((c) => <button key={c} type="button" className="swatch" data-color={c} aria-label={`Couleur ${COLOR_NAMES[c]}`} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })} />)}
         </div>
         <div className="icon-grid">
           {Object.keys(ICONS).map((name) => (

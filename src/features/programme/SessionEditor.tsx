@@ -41,7 +41,14 @@ export function SessionEditor() {
   return (
     <Page title={session.name} back={back}>
       {template && <p className="muted">Modèle réutilisable dans n’importe quelle semaine.</p>}
-      <div className="card">
+      {/* Repliés dès que la séance a des exercices : on revient ici pour eux, rarement pour le nom ou le jour. */}
+      <details className="card fold" open={session.items.length === 0 || undefined}>
+        <summary>
+          <span className="grow"><b>Réglages de la séance</b>
+            <span className="muted small">{[!template && DAYS[session.day], KIND_OPTIONS.find((o) => o.value === sessionKind(session))?.label, session.note && 'avec une note'].filter(Boolean).join(', ')}</span>
+          </span>
+          <ChevronDown size={20} className="muted fold-arrow" />
+        </summary>
         <TextField label={template ? 'Nom du modèle' : 'Nom de la séance'} value={session.name} required onSave={(name) => patch('plannedSessions', id, { name })} />
         {!template && (
           <label className="field">
@@ -58,7 +65,7 @@ export function SessionEditor() {
           {session.test && <p className="muted small">Test de max : la plus lourde série réussie de chaque exercice devient son « Max testé », visible dans les records.</p>}
           {session.deload && <p className="muted small">Décharge : séance allégée pour récupérer. Baisse les charges ou le volume prévus.</p>}
         </div>
-      </div>
+      </details>
 
       {session.items.length === 0 && <Empty title="Aucun exercice prévu"><p>Ajoute les exercices dans l’ordre de la séance.</p></Empty>}
       {session.items.map((item, i) => (
@@ -151,10 +158,15 @@ function ItemEditor({ item, library, first, last, onChange, onMove, onDelete }: 
           <button type="button" className="icon-btn" aria-label={`Retirer ${exercise?.name ?? 'l’exercice'}`} onClick={onDelete}><Trash2 size={18} /></button>
         </span>
       </div>
-      <div className="field">
-        <span className="legend">Champs prescrits</span>
+      <details className="fold">
+        <summary>
+          <span className="grow"><span className="legend">Champs prescrits</span>
+            <span className="small">{item.fields.map((f) => FIELD_LABELS[f]).join(', ') || 'Aucun'}</span>
+          </span>
+          <ChevronDown size={20} className="muted fold-arrow" />
+        </summary>
         <div className="wrap">{FIELD_KEYS.map((f) => <Chip key={f} on={item.fields.includes(f)} onClick={() => toggle(f)}>{FIELD_LABELS[f]}</Chip>)}</div>
-      </div>
+      </details>
       {item.fields.includes('sets') && (
         <div className="row"><span className="grow">Nombre de séries</span><Stepper label="Nombre de séries" value={item.sets.length} max={30} onChange={setCount} /></div>
       )}
