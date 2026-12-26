@@ -148,7 +148,8 @@ a.item:active, button.item:active { background: var(--sunk); }
 [data-color='orange'] { --c: var(--c-orange); } [data-color='violet'] { --c: var(--c-violet); }
 [data-color='pink'] { --c: var(--c-pink); } [data-color='gray'] { --c: var(--c-gray); }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--sunk); white-space: nowrap; }
-.badge-done { background: var(--done-bg); color: var(--done); }
+.badge-done { background: var(--done-bg); }
+.badge-done svg { color: var(--done); }
 
 /* ---------- Formulaires ---------- */
 .field { display: grid; gap: 6px; }
