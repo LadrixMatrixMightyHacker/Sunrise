@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { addDays, fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
+import { addDays, fmtFull, fmtShort, isoDate, mondayOf, parseDate } from '../domain/dates'
 
 const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12 } } as const
 const margin = { top: 12, right: 12, bottom: 0, left: 0 }
@@ -79,6 +79,8 @@ export function WeekLine({ weeks, format, formatAxis, axisUnit, caption }: {
   caption: string
 }) {
   const ticks = niceTicks(Math.max(...weeks.map((w) => w.value)), axisUnit)
+  // La semaine en cours est incomplète : point creux, pour ne pas la lire comme une baisse.
+  const running = weeks.at(-1)!.week === mondayOf(isoDate())
   return (
     <>
       <div className="chart" role="img" aria-label={`${caption}, dernière semaine : ${format(weeks.at(-1)!.value)}`}>
@@ -89,14 +91,20 @@ export function WeekLine({ weeks, format, formatAxis, axisUnit, caption }: {
             <YAxis width={52} tickFormatter={formatAxis} ticks={ticks} domain={[0, ticks.at(-1)!]} interval={0} {...axis} />
             <Tooltip cursor={{ stroke: 'var(--muted)', strokeWidth: 1 }} isAnimationActive={false} content={({ active, payload }) => {
               const p = payload?.[0]?.payload as { week: string; value: number } | undefined
-              return active && p ? <Tip value={format(p.value)} label={`Semaine du ${fmtShort(p.week)}`} /> : null
+              return active && p ? <Tip value={format(p.value)} label={`Semaine du ${fmtShort(p.week)}${running && p.week === weeks.at(-1)!.week ? ', en cours' : ''}`} /> : null
             }} />
-            <Line dataKey="value" type="monotone" stroke="var(--series)" strokeWidth={2.5} isAnimationActive={false}
-              dot={weeks.length > 20 ? false : { r: 3, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
+            {/* Segments droits : une courbe lissée dessinerait des valeurs qui n'existent pas entre deux semaines. */}
+            <Line dataKey="value" type="linear" stroke="var(--series)" strokeWidth={2.5} isAnimationActive={false}
+              dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => {
+                const open = running && index === weeks.length - 1
+                if (!open && weeks.length > 20) return <g key={index} />
+                return <circle key={index} cx={cx} cy={cy} r={open ? 5 : 3} fill={open ? 'var(--surface)' : 'var(--series)'} stroke={open ? 'var(--series)' : 'var(--surface)'} strokeWidth={2} />
+              }}
               activeDot={{ r: 6, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
+      {running && <p className="muted small">Point creux : semaine en cours, incomplète.</p>}
       <details className="table">
         <summary>Voir les valeurs</summary>
         <table>
