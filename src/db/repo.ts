@@ -1,4 +1,4 @@
-import { KINDS, type Kind, type SyncBase, type Tables } from '../domain/types'
+import { KINDS, type Kind, type SyncBase, type Tables, type WeightRange } from '../domain/types'
 import { db } from './db'
 
 /** Toutes les écritures passent par ce fichier : horodatage, drapeau `dirty` et réveil de la synchro. */
@@ -59,15 +59,23 @@ export async function remove(kind: Kind, ids: string[]): Promise<void> {
   changed()
 }
 
-/** Une pesée par jour : peser deux fois le même jour, même sur deux appareils, remplace la valeur. */
-export async function saveWeighIn(date: string, weight: number): Promise<void> {
-  const id = `poids-${date}`
-  await db.transaction('rw', db.weighIns, async () => {
-    const before = await db.weighIns.get(id)
-    await db.weighIns.put({ id, date, weight, updatedAt: Math.max(Date.now(), (before?.updatedAt ?? 0) + 1), deleted: 0, dirty: 1 })
+/** Écrit une ligne dont l'identifiant vient de sa période : ressaisir la même période la remplace, même supprimée. */
+async function put<K extends Kind>(kind: K, draft: Draft<K> & { id: string }): Promise<void> {
+  const table = db.kind(kind)
+  await db.transaction('rw', table, async () => {
+    const before = await table.get(draft.id)
+    const row = stamp<K>(draft)
+    await table.put({ ...row, updatedAt: Math.max(row.updatedAt, (before?.updatedAt ?? 0) + 1) })
   })
   changed()
 }
+
+/** Une pesée par jour : peser deux fois le même jour, même sur deux appareils, remplace la valeur. */
+export const saveWeighIn = (date: string, weight: number) => put('weighIns', { id: `poids-${date}`, date, weight })
+
+/** Une fourchette par semaine et une par mois. */
+export const saveWeightRange = (range: Pick<WeightRange, 'scope' | 'start' | 'min' | 'max'>) =>
+  put('weightRanges', { ...range, id: `fourchette-${range.scope}-${range.start}` })
 
 export const alive = <T extends SyncBase>(rows: T[]): T[] => rows.filter((r) => !r.deleted)
 

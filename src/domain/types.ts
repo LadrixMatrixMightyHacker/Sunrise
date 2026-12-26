@@ -132,7 +132,7 @@ export interface Settings extends SyncBase {
   lockSound?: boolean
   /** Écran toujours allumé tant que l'appli est ouverte (oui par défaut). */
   keepAwake?: boolean
-  /** Objectif de poids de corps, en kg (Analyse > Poids) ; null ou absent = pas d'objectif. */
+  /** Objectif final de poids de corps, en kg (Analyse > Poids) ; null ou absent = pas d'objectif. */
   weightGoal?: number | null
 }
 
@@ -177,6 +177,16 @@ export interface IntervalTimer extends SyncBase {
   model?: 0 | 1
 }
 
+/** Fourchette de poids visée pour une semaine ou un mois : une seule par période (voir `saveWeightRange`). */
+export interface WeightRange extends SyncBase {
+  scope: 'week' | 'month'
+  /** Lundi de la semaine, ou premier jour du mois, AAAA-MM-JJ. */
+  start: string
+  /** Bornes en kg, comprises. */
+  min: number
+  max: number
+}
+
 export interface Tables {
   categories: Category
   exercises: Exercise
@@ -188,6 +198,7 @@ export interface Tables {
   settings: Settings
   timers: IntervalTimer
   weighIns: WeighIn
+  weightRanges: WeightRange
 }
 export type Kind = keyof Tables
 export const KINDS: Kind[] = [
@@ -201,4 +212,5 @@ export const KINDS: Kind[] = [
   'settings',
   'timers',
   'weighIns',
+  'weightRanges',
 ]

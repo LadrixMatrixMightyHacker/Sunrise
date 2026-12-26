@@ -152,7 +152,14 @@ export function buildDemo(now = new Date()): DemoBackup {
     const d = plus(today, -n)
     weighIns.push({ ...base(at(d, 8)), id: `poids-${iso(d)}`, date: iso(d), weight: Math.round((76.5 + (3.5 * n) / 182 + (rnd() - 0.5) * 0.8) * 10) / 10 })
   }
+  // Fourchettes : le mois en cours et le suivant, puis 4 semaines passées, la semaine en cours et 2 à venir.
+  const range = (scope: 'week' | 'month', d: Date, min: number, max: number) => ({ ...base(created), id: `fourchette-${scope}-${iso(d)}`, scope, start: iso(d), min, max })
+  const weightRanges = [
+    range('month', new Date(today.getFullYear(), today.getMonth(), 1), 76, 77.5),
+    range('month', new Date(today.getFullYear(), today.getMonth() + 1, 1), 75.5, 76.5),
+    ...[-4, -3, -2, -1, 0, 1, 2].map((n) => range('week', plus(monday, n * 7), Math.round((76.4 - n * 0.1) * 10) / 10, Math.round((76.9 - n * 0.1) * 10) / 10)),
+  ]
   const settings = [{ ...base(created), id: 'settings', formula: 'epley', restSound: true, weightGoal: 75 }]
 
-  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs, timers, weighIns, settings } }
+  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs, timers, weighIns, weightRanges, settings } }
 }

@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import { db } from '../src/db/db'
 import { buildDemo } from '../src/db/demo'
-import { alive, exportBackup, importBackup, remove, saveWeighIn } from '../src/db/repo'
-import type { WeighIn } from '../src/domain/types'
-import { formatGap, goalProgress, validWeight } from '../src/domain/weight'
+import { alive, exportBackup, importBackup, remove, saveWeighIn, saveWeightRange } from '../src/db/repo'
+import type { WeighIn, WeightRange } from '../src/domain/types'
+import { endOf, formatGap, formatRange, goalProgress, rangeStatus, shiftStart, startOf, validRange, validWeight } from '../src/domain/weight'
 
 beforeEach(() => db.reset())
 
@@ -50,4 +50,34 @@ it('charge des pesées et un objectif dans la démo', async () => {
   await importBackup(JSON.stringify(buildDemo()))
   expect(await db.weighIns.count()).toBeGreaterThan(40)
   expect((await db.settings.get('settings'))?.weightGoal).toBe(75)
+  expect(await db.weightRanges.count()).toBe(9)
+})
+
+it('découpe les semaines et les mois, fin d’année comprise', () => {
+  expect(startOf('week', '2026-12-26')).toBe('2026-12-21')
+  expect(startOf('month', '2026-12-26')).toBe('2026-12-01')
+  expect(endOf({ scope: 'week', start: '2026-12-28' })).toBe('2027-01-03')
+  expect(shiftStart({ scope: 'month', start: '2026-12-01' }, 1)).toBe('2027-01-01')
+  expect(endOf({ scope: 'month', start: '2027-02-01' })).toBe('2027-02-28')
+})
+
+it('garde une fourchette par période, semaine et mois séparés', async () => {
+  await saveWeightRange({ scope: 'month', start: '2026-06-01', min: 76, max: 78 })
+  await saveWeightRange({ scope: 'week', start: '2026-06-01', min: 77, max: 78 })
+  await saveWeightRange({ scope: 'week', start: '2026-06-01', min: 76.5, max: 77 })
+  expect((await db.weightRanges.toArray()).map((r) => [r.scope, r.min, r.max])).toEqual([['month', 76, 78], ['week', 76.5, 77]])
+})
+
+it('compare la dernière pesée de la période à la fourchette', () => {
+  const range: WeightRange = { id: 'r', scope: 'week', start: '2026-12-21', min: 76, max: 77, updatedAt: 1, deleted: 0, dirty: 0 }
+  const gap = (...rows: WeighIn[]) => rangeStatus(rows, range)?.gap
+  expect(gap(row('2026-12-20', 76.5), row('2026-12-28', 76.5))).toBeUndefined()
+  expect(gap(row('2026-12-21', 80), row('2026-12-27', 77))).toBe(0)
+  expect(gap(row('2026-12-22', 77.4))).toBe(0.4)
+  expect(gap(row('2026-12-22', 75.7))).toBe(-0.3)
+})
+
+it('affiche et contrôle les bornes', () => {
+  expect([formatRange({ min: 76, max: 77.5 }), formatRange({ min: 76, max: 76 })]).toEqual(['76 à 77,5 kg', '76 kg'])
+  expect([validRange(76, 77), validRange(77, 76), validRange(76, undefined), validRange(7, 77)]).toEqual([true, false, false, false])
 })
