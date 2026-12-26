@@ -86,3 +86,13 @@ export function sessionTotals(sets: SetLog[]) {
     tonnage: done.reduce((t, s) => t + VOLUMES.tonnage.of(s), 0),
   }
 }
+
+/** Dernière série réalisée de chaque exercice. */
+export function lastSets(sets: SetLog[]): Map<string, SetLog> {
+  const last = new Map<string, SetLog>()
+  for (const s of sets) {
+    const l = last.get(s.exerciseId)
+    if (!l || s.date > l.date || (s.date === l.date && (s.doneAt ?? 0) > (l.doneAt ?? 0))) last.set(s.exerciseId, s)
+  }
+  return last
+}

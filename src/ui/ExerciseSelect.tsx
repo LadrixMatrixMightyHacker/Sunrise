@@ -2,6 +2,7 @@ import { ChevronRight, LayoutGrid, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtShort } from '../domain/dates'
 import { formatValues } from '../domain/metrics'
+import { lastSets } from '../domain/stats'
 import type { Exercise, SetLog } from '../domain/types'
 import { Chip, ScrollRow, Sheet } from './index'
 import type { Library } from './data'
@@ -32,11 +33,7 @@ export function ExerciseSelect({ library, sets, value, onChange }: { library: Li
   const [open, setOpen] = useState(false)
   const row = useRef<HTMLDivElement>(null)
   const { done, never, last } = useMemo(() => {
-    const last = new Map<string, SetLog>()
-    for (const s of sets) {
-      const l = last.get(s.exerciseId)
-      if (!l || s.date > l.date || (s.date === l.date && (s.doneAt ?? 0) > (l.doneAt ?? 0))) last.set(s.exerciseId, s)
-    }
+    const last = lastSets(sets)
     return {
       last,
       // byId et pas exercises : un exercice supprimé garde son historique.
