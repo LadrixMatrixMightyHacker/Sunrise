@@ -315,10 +315,11 @@ td:last-child, th:last-child { text-align: right; }
 .timer-main { display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; }
 .timer-phase { font-size: clamp(30px, 9vw, 48px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; text-transform: uppercase; }
 .timer-count { font-size: clamp(88px, 30vw, 168px); line-height: .95; font-weight: 800; letter-spacing: -0.04em; }
-.timer-sub { font-size: 17px; opacity: .85; }
+.timer-sub { font-size: 17px; }
+.timer-run :focus-visible { outline-color: var(--phase-ink); }
 .timer-figures { display: flex; justify-content: center; gap: 36px; text-align: center; }
 .timer-figures b { display: block; font-size: 28px; font-weight: 800; }
-.timer-figures span { font-size: 14px; opacity: .8; }
+.timer-figures span { font-size: 14px; }
 .timer-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--phase-ink) 20%, transparent); overflow: hidden; }
 .timer-bar i { display: block; height: 100%; background: var(--phase-ink); }
 .timer-actions { display: flex; align-items: center; justify-content: center; gap: 28px; }
