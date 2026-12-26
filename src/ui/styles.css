@@ -63,7 +63,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .small { font-size: 14px; }
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; }
-.stack { display: grid; gap: 12px; }
+.stack { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
