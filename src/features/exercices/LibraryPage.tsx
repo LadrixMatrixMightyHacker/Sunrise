@@ -19,9 +19,9 @@ export function LibraryPage() {
   const onFilter = (f: typeof filter) => setParams(Object.fromEntries(Object.entries({ q: f.query, cat: f.category ?? '' }).filter(([, v]) => v)), { replace: true })
   if (!library) return null
   return (
-    <Page brand title="Programme">
+    <Page brand title="Programme" action={<button type="button" className="btn btn-quiet" onClick={() => setCategories(true)}>Catégories</button>}>
       <ProgramNav />
-      <ExerciseList library={library} tools={<button type="button" className="btn" onClick={() => setCategories(true)}>Catégories</button>} filter={filter} onFilter={onFilter} onPick={(exercise) => nav(`/programme/exercices/${exercise.id}`, { state: { from: `/programme/exercices${params.size ? `?${params}` : ''}` } })} onCreate={(name) => setEditing({ name })} />
+      <ExerciseList library={library} filter={filter} onFilter={onFilter} onPick={(exercise) => nav(`/programme/exercices/${exercise.id}`, { state: { from: `/programme/exercices${params.size ? `?${params}` : ''}` } })} onCreate={(name) => setEditing({ name })} />
       {editing && <ExerciseForm library={library} exercise={editing.exercise} initialName={editing.name} onClose={() => setEditing(null)} />}
       {categories && <CategorySheet library={library} onClose={() => setCategories(false)} />}
     </Page>

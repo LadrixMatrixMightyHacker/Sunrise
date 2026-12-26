@@ -113,7 +113,7 @@ function UpdateBanner() {
   if (!ready) return null
   return (
     <div className="update">
-      <span className="grow">Nouvelle version disponible</span>
+      <span className="grow">Nouvelle version disponible.</span>
       <button type="button" className="btn btn-primary" onClick={() => updateServiceWorker(true)}>Mettre à jour</button>
     </div>
   )

@@ -12,6 +12,7 @@ export function Page({ title, back, action, brand, className, children }: { titl
         // Onglets principaux : nom de l'onglet à gauche, logo, date et réglages à droite.
         <>
           <header className="page-head brand-head"><h1>{title}</h1><BrandBar /></header>
+          {action && <div className="page-actions">{action}</div>}
         </>
       ) : <header className="page-head">
         {back && (
@@ -233,7 +234,7 @@ export function Loader() {
   )
 }
 
-/** Titre de séance suivi de sa durée totale, en petit. Pendant la séance, le temps avance. */
+/** Titre de séance suivi de sa durée totale, en petit italique. Pendant la séance, le temps avance. */
 export function TimedTitle({ name, startedAt, finishedAt }: { name: string; startedAt: number; finishedAt: number | null }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

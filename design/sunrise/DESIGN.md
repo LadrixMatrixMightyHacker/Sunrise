@@ -47,9 +47,8 @@ Tous les textes atteignent au moins 4,5:1 (WCAG 2.2 AA) sur `background` et `sur
    pour ne pas se confondre avec le rouge de marque.
 4. **Données.** Série principale en `primary`, comparaison en `accent`,
    objectif en `text-muted` pointillé. Chiffres en `tabular-nums`.
-5. **Forme.** Rayons 8 / 16 / 24 px. Une action est une pilule, un choix (puce, sélecteur) un rectangle
-   arrondi. Contours en filet discret, pas de dégradé ni d'ombre forte. Espacements multiples de 4 px.
-6. **Typo.** Inter : titres et chiffres SemiBold (600), texte Regular / Medium. Ni italique ni capitales.
+5. **Forme.** Rayons 8 / 16 / 24 px, boutons en pilule, pas de dégradé ni d'ombre forte.
+6. **Typo.** Inter : titres ExtraBold (800), texte Regular / Medium.
 7. **Logo.** Ne pas recolorer hors palette, ne pas déformer. En dessous de 32 px,
    utiliser `sunrise-symbole-epais-*`. Le loader remplace les spinners génériques.
 8. **Thèmes.** Toujours vérifier un écran dans les deux thèmes.
