@@ -262,6 +262,9 @@ textarea.input { resize: vertical; min-height: 72px; }
 .chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .tip { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: 14px; }
 .tip b { display: block; font-size: 17px; }
+details.table summary::after { content: ''; width: 7px; height: 7px; margin: -4px 0 0 10px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; }
+details.table[open] summary::after { margin-top: 4px; rotate: 225deg; }
+details.table summary::-webkit-details-marker { display: none; }
 details.table summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--line); }
