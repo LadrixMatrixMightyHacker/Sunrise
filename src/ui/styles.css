@@ -451,3 +451,11 @@ details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .fold:not(.card)[open] > summary { margin-bottom: 8px; }
 .card.fold > :not(summary) { margin-top: 12px; }
 .card.fold { display: block; }
+
+/* Graphiques : deux colonnes dès que l'écran d'un ordinateur le permet, pour comparer sans défiler. */
+.analyses { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) {
+  .page-wide { max-width: 1120px; }
+  .page-wide > .segmented { width: 100%; max-width: 608px; }
+  .page-wide .analyses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

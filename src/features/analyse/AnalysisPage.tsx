@@ -27,13 +27,13 @@ export default function AnalysisPage() {
   const previous = before === undefined ? undefined : all.filter((s) => s.date >= before && s.date < from)
 
   return (
-    <Page brand title="Analyse">
+    <Page brand title="Analyse" className="page-wide">
       <AnalyseNav />
       <Segmented label="Période" value={period} onChange={setPeriod}
         options={[{ value: '42', label: '6 sem.' }, { value: '90', label: '3 mois' }, { value: '365', label: '1 an' }, { value: 'all', label: 'Tout' }]} />
-      {ANALYSES.map((a) => a.scope === 'global' && (
+      <div className="analyses">{ANALYSES.map((a) => a.scope === 'global' && (
         <section key={a.id} className="card"><h2>{a.title}</h2><a.Component sets={sets} previous={previous} settings={settings} library={library} /></section>
-      ))}
+      ))}</div>
       <div className="list">
         <Link to="/analyse/historique?vue=exercice" className="item">
           <span className="grow">
