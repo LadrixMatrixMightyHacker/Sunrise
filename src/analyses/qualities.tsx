@@ -29,7 +29,7 @@ function Qualities({ sets, previous, library }: GlobalAnalysisProps) {
   const hasBefore = !!before && before.size > 0
   return (
     <>
-      <Segmented label="Vue des qualités" value={view} onChange={setView} options={[{ value: 'toile', label: 'Toile' }, { value: 'semaines', label: 'Par semaine' }]} />
+      <Segmented label="Vue des qualités" value={view} onChange={setView} options={[{ value: 'toile', label: 'Toile' }, { value: 'semaines', label: 'Semaine par semaine' }]} />
       {view === 'toile' ? (
         <>
           <p className="muted small">Séances par catégorie, la plus travaillée valant 100.{hasBefore ? ' En pointillé, la période précédente de même durée.' : ''}</p>

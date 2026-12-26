@@ -17,7 +17,7 @@ export const COLORS = ['blue', 'green', 'teal', 'red', 'orange', 'violet', 'pink
 
 export function Glyph({ name, size = 20 }: { name: string; size?: number }) {
   const Icon = ICONS[name] ?? Dumbbell
-  return <Icon size={size} aria-hidden />
+  return <Icon size={size} strokeWidth={2} aria-hidden />
 }
 
 export function ExerciseIcon({ exercise, color, large }: { exercise: Pick<Exercise, 'icon' | 'image'>; color?: string; large?: boolean }) {

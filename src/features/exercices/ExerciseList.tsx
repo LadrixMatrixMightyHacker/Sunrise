@@ -10,13 +10,11 @@ import { ExerciseForm } from './ExerciseForm'
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Recherche, filtre par catégorie et liste : partagés par la bibliothèque et le sélecteur. */
-export function ExerciseList({ library, onPick, onCreate, aside, tools, filter, onFilter }: {
+export function ExerciseList({ library, onPick, onCreate, aside, filter, onFilter }: {
   library: Library
   onPick: (e: Exercise) => void
   onCreate: (name: string) => void
   aside?: ReactNode
-  /** Action posée à droite de la recherche (bibliothèque : Catégories). */
-  tools?: ReactNode
   /** Recherche et catégorie pilotées de l'extérieur (bibliothèque : gardées dans l'adresse pour le retour). */
   filter?: { query: string; category: string | null }
   onFilter?: (f: { query: string; category: string | null }) => void
@@ -29,10 +27,7 @@ export function ExerciseList({ library, onPick, onCreate, aside, tools, filter, 
   const found = library.exercises.filter((e) => (!category || e.categoryId === category) && plain(e.name).includes(plain(query.trim())))
   return (
     <>
-      <div className="row">
-        <input className="input" type="search" placeholder="Rechercher" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {tools}
-      </div>
+      <input className="input" type="search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
       <ScrollRow>
         <Chip on={!category} onClick={() => setCategory(null)}>Tous</Chip>
         {library.categories.map((c) => <Chip key={c.id} on={category === c.id} onClick={() => setCategory(category === c.id ? null : c.id)}>{c.name}</Chip>)}

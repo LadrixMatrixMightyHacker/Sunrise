@@ -65,7 +65,7 @@ function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string
               </span>
               <span className="grow">
                 <span style={{ display: 'block', fontWeight: 600 }}>{l.name}</span>
-                <span className="muted small">{doneLabel(sets.filter((s) => s.done).length, sets.length)}{l.finishedAt ? ` · ${formatLength(l.finishedAt - l.startedAt)}` : ''}</span>
+                <span className="muted small">{doneLabel(sets.filter((s) => s.done).length, sets.length)}{l.finishedAt ? `, ${formatLength(l.finishedAt - l.startedAt)}` : ''}</span>
               </span>
               <ChevronRight size={20} className="muted" />
             </Link>

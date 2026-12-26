@@ -93,7 +93,7 @@ export function SessionPage() {
       <Page title={<TimedTitle name={log.name} startedAt={log.startedAt} finishedAt={log.finishedAt} />} back={running ? '/' : `/historique/${log.id}`} action={<span className="muted num">{done}/{ordered.length}</span>}>
         {!running && <p className="muted">Correction de la séance du {fmtFull(log.date)}.</p>}
         <div className="progress" role="progressbar" aria-label="Séries réalisées" aria-valuenow={done} aria-valuemin={0} aria-valuemax={ordered.length}>
-          <i style={{ transform: `scaleX(${ordered.length ? done / ordered.length : 0})` }} />
+          <i style={{ width: `${ordered.length ? (done / ordered.length) * 100 : 0}%` }} />
         </div>
         {log.test && <p className="banner"><Trophy size={18} />Séance test : monte en charge par paliers sur 1 à 3 répétitions. La plus lourde série réussie devient ton « Max testé », visible dans les records et sur la fiche de l’exercice.</p>}
         {log.items.length === 0 && <Empty title="Séance vide"><p>Ajoute le premier exercice pour commencer la saisie.</p></Empty>}
@@ -137,7 +137,7 @@ export function SessionPage() {
               <strong>{rest.seconds ? formatTime(rest.seconds) : 'C’est reparti'}</strong>
             </div>
             <button type="button" className="btn" onClick={stopRest}>{rest.seconds ? 'Passer' : 'Fermer'}</button>
-            <div className="progress"><i style={{ transform: `scaleX(${rest.ratio})` }} /></div>
+            <div className="progress"><i style={{ width: `${rest.ratio * 100}%` }} /></div>
           </div>
         )}
         {running
@@ -147,9 +147,6 @@ export function SessionPage() {
     </div>
   )
 }
-
-/** Distance, durée et allure : une valeur par ligne, plutôt qu'un point qui pend en fin de ligne. */
-const Values = ({ text }: { text: string }) => text.split(' · ').map((v) => <span key={v} style={{ display: 'block' }}>{v}</span>)
 
 function SetRow({ set, number, open, exercise, metrics, suggestion, onToggle, onValidate }: {
   set: SetLog
@@ -170,8 +167,8 @@ function SetRow({ set, number, open, exercise, metrics, suggestion, onToggle, on
       <div className="set-grid">
         <button type="button" className="set-open num" onClick={onToggle} aria-expanded={open} aria-label={`Série ${number}`}>
           <b>{number}</b>
-          <span className="muted"><Values text={formatValues(set.target, unit) || (set.extra ? 'En plus' : 'Libre')} /></span>
-          <span className="real"><Values text={formatValues(set.actual, unit) || '–'} /></span>
+          <span className="muted">{formatValues(set.target, unit) || (set.extra ? 'En plus' : 'Libre')}</span>
+          <span className="real">{formatValues(set.actual, unit) || '–'}</span>
         </button>
         <button type="button" className="check" aria-pressed={set.done} aria-label={set.done ? `Série ${number} réalisée, corriger` : `Valider la série ${number}`} onClick={set.done ? onToggle : onValidate}>
           <Check size={26} strokeWidth={3} />
