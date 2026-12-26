@@ -383,9 +383,14 @@ td:last-child, th:last-child { text-align: right; }
 
 /* Review 6 : flèches des rangées qui défilent */
 .scroll-row { position: relative; }
-.scroll-arrow { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--sr-border); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .15); }
-.scroll-arrow.left { left: -6px; }
-.scroll-arrow.right { right: -6px; }
+.scroll-row { --row-bg: var(--bg); }
+.card .scroll-row, .sheet .scroll-row { --row-bg: var(--surface); }
+/* Bloc opaque collé au bord : la puce coupée est masquée au lieu d'être recouverte par un rond. */
+.scroll-arrow { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; width: 44px; border: 0; background: var(--row-bg); color: var(--ink); }
+.scroll-arrow.left { left: 0; }
+.scroll-arrow.right { right: 0; }
+.page > .scroll-row .scroll-arrow.left, .sheet .scroll-row .scroll-arrow.left, .card .scroll-row .scroll-arrow.left { left: -16px; }
+.page > .scroll-row .scroll-arrow.right, .pick-row .scroll-arrow.right, .sheet .scroll-row .scroll-arrow.right, .card .scroll-row .scroll-arrow.right { right: -16px; }
 
 /* Phrase secrète : champ texte masqué (pas de champ mot de passe, pour éviter les mots de passe générés). */
 .input.secret { -webkit-text-security: disc; text-security: disc; }
