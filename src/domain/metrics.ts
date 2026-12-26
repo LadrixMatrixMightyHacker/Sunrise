@@ -125,5 +125,3 @@ export function summarizeItem(item: PlannedItem, unit: DistanceUnit): string {
 }
 
 export const metricsOf = (fields: FieldKey[]): MetricKey[] => METRIC_KEYS.filter((k) => fields.includes(k))
-/** « 1 série réalisée sur 1 », « 3 séries réalisées sur 5 » : accord sur le nombre réalisé. */
-export const doneLabel = (done: number, total: number): string => `${done} série${done > 1 ? 's' : ''} réalisée${done > 1 ? 's' : ''} sur ${total}`

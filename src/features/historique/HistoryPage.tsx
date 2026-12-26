@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { db } from '../../db/db'
 import { alive } from '../../db/repo'
 import { capitalize, fmtFull, fmtMonth, parseDate } from '../../domain/dates'
-import { doneLabel, formatLength, formatValues } from '../../domain/metrics'
+import { formatLength, formatMetric, formatNumber, formatValues } from '../../domain/metrics'
+import { sessionTotals } from '../../domain/stats'
 import type { Exercise, SessionLog, SetLog, Settings } from '../../domain/types'
 import { ANALYSES } from '../../analyses'
 import { ExerciseProgress, mainMetric } from '../../analyses/progress'
@@ -52,9 +53,25 @@ export function HistoryPage() {
 /** Analyse regroupe les graphiques, l'historique et le poids, chacun à sa propre adresse. */
 export const AnalyseNav = () => <SubNav label="Vue de l’analyse" links={[{ to: '/analyse', label: 'Graphiques' }, { to: '/analyse/historique', label: 'Historique' }, { to: '/analyse/poids', label: 'Poids' }]} />
 
+/** Résultat d'une séance en une ligne : distance et allure, ou séries et tonnage, puis durée. */
+function outcome(log: SessionLog, sets: SetLog[]): string {
+  const { done, distance, pace, tonnage } = sessionTotals(sets)
+  return [
+    distance > 0 && formatMetric('distance', distance, distance >= 1000 ? 'km' : 'm'),
+    pace !== null && formatMetric('pace', pace, 'km'),
+    // Une série de course validée ne dit rien de plus que sa distance ; une séance incomplète, si.
+    (!distance || done.length < sets.length) && `${done.length}/${sets.length} série${sets.length > 1 ? 's' : ''}`,
+    tonnage > 0 && `${formatNumber(tonnage, 0)} kg`,
+    log.finishedAt && formatLength(log.finishedAt - log.startedAt),
+  ].filter(Boolean).join(' · ')
+}
+
+const MONTHS_SHOWN = 3
+
 function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string, SetLog[]> }) {
-  const months = Map.groupBy(logs, (l) => l.date.slice(0, 7))
-  return [...months].map(([month, list]) => (
+  const [shown, setShown] = useState(MONTHS_SHOWN)
+  const months = [...Map.groupBy(logs, (l) => l.date.slice(0, 7))]
+  return <>{months.slice(0, shown).map(([month, list]) => (
     <section key={month} className="stack">
       <h2>{capitalize(fmtMonth(`${month}-01`))}</h2>
       <div className="list">
@@ -68,7 +85,7 @@ function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string
               </span>
               <span className="grow">
                 <span style={{ display: 'block', fontWeight: 600 }}>{l.name}</span>
-                <span className="muted small">{doneLabel(sets.filter((s) => s.done).length, sets.length)}{l.finishedAt ? `, ${formatLength(l.finishedAt - l.startedAt)}` : ''}</span>
+                <span className="muted small num">{outcome(l, sets)}</span>
               </span>
               <ChevronRight size={20} className="muted" />
             </Link>
@@ -76,7 +93,9 @@ function ByDate({ logs, bySession }: { logs: SessionLog[]; bySession: Map<string
         })}
       </div>
     </section>
-  ))
+  ))}
+    {months.length > shown && <button type="button" className="btn" onClick={() => setShown(shown + MONTHS_SHOWN)}>Afficher les mois précédents</button>}
+  </>
 }
 
 /** Bilan d'un exercice, le même dans Historique et dans la fiche : courbes, records, puis séances. */
