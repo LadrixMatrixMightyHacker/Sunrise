@@ -15,7 +15,7 @@ import { AnalyseNav } from '../historique/HistoryPage'
 type Period = '42' | '90' | '365' | 'all'
 const SHORT_LIST = 8
 
-/** Analyse > Poids : une pesée par jour, des fourchettes par semaine et par mois, un objectif final, et la courbe. */
+/** Analyse > Poids : une pesée par jour, la courbe avec l'objectif final, puis les fourchettes par semaine et par mois. */
 export default function WeightPage() {
   const goal = useSettings().weightGoal ?? undefined
   const rows = useLiveQuery(async () => byDate(alive(await db.weighIns.toArray())), [])
@@ -26,13 +26,8 @@ export default function WeightPage() {
     <Page brand title="Analyse">
       <AnalyseNav />
       <WeighForm rows={rows} />
+      <WeightChart rows={rows} ranges={ranges} goal={goal} onEditGoal={() => setEditGoal(true)} />
       <RangesCard rows={rows} ranges={ranges} />
-      <section className="card">
-        <h2>Objectif final</h2>
-        <GoalFigures rows={rows} goal={goal} />
-        <button type="button" className="btn" onClick={() => setEditGoal(true)}>{goal === undefined ? 'Fixer un objectif final' : 'Modifier l’objectif final'}</button>
-      </section>
-      <WeightChart rows={rows} ranges={ranges} goal={goal} />
       {rows.length > 0 && <WeighList rows={rows} />}
       {editGoal && <GoalSheet goal={goal} onClose={() => setEditGoal(false)} />}
     </Page>
@@ -47,6 +42,7 @@ function WeighForm({ rows }: { rows: WeighIn[] }) {
   const [weight, setWeight] = useState<number>()
   const [saved, setSaved] = useState('')
   const existing = rows.find((r) => r.date === date)
+  const last = existing ?? rows.at(-1)
   return (
     <section className="card">
       <h2>Nouvelle pesée</h2>
@@ -59,11 +55,12 @@ function WeighForm({ rows }: { rows: WeighIn[] }) {
         setDate(isoDate())
       }}>
         <label className="field"><span>Poids (kg)</span>
-          <MetricInput metric="load" unit="m" label="Poids en kilos" value={weight} placeholder={(existing ?? rows.at(-1))?.weight} onChange={(v) => { setWeight(v); setSaved('') }} />
+          <MetricInput metric="load" unit="m" label="Poids en kilos" value={weight} hint="" onChange={(v) => { setWeight(v); setSaved('') }} />
         </label>
         <label className="field"><span>Date</span>
           <input className="input" type="date" max={today} value={date} onChange={(e) => e.target.value && e.target.value <= isoDate() && setDate(e.target.value)} />
         </label>
+        {last && !saved && <p className="muted small">{existing ? 'Pesée de ce jour' : 'Dernière pesée'} : {formatWeight(last.weight)}{!existing && `, le ${fmtShort(last.date)}`}</p>}
         {weight !== undefined && !validWeight(weight) && <RangeHint />}
         <button type="submit" className="btn btn-primary" disabled={!validWeight(weight)}>{existing ? 'Remplacer la pesée de ce jour' : 'Enregistrer la pesée'}</button>
         {saved && <p className="muted small" role="status">{saved}</p>}
@@ -85,7 +82,7 @@ function GoalFigures({ rows, goal }: { rows: WeighIn[]; goal: number | undefined
   )
 }
 
-function WeightChart({ rows, ranges, goal }: { rows: WeighIn[]; ranges: WeightRange[]; goal: number | undefined }) {
+function WeightChart({ rows, ranges, goal, onEditGoal }: { rows: WeighIn[]; ranges: WeightRange[]; goal: number | undefined; onEditGoal: () => void }) {
   const [period, setPeriod] = useState<Period>('90')
   const from = period === 'all' ? '' : addDays(isoDate(), -Number(period))
   const shown = rows.filter((r) => r.date >= from)
@@ -99,6 +96,7 @@ function WeightChart({ rows, ranges, goal }: { rows: WeighIn[]; ranges: WeightRa
   return (
     <section className="card">
       <h2>Évolution</h2>
+      <GoalFigures rows={rows} goal={goal} />
       <Segmented label="Période" value={period} onChange={setPeriod}
         options={[{ value: '42', label: '6 sem.' }, { value: '90', label: '3 mois' }, { value: '365', label: '1 an' }, { value: 'all', label: 'Tout' }]} />
       {!first || !last ? <NoData>{rows.length ? 'Aucune pesée sur cette période.' : 'Ta courbe commencera avec ta première pesée.'}</NoData> : (
@@ -111,6 +109,7 @@ function WeightChart({ rows, ranges, goal }: { rows: WeighIn[]; ranges: WeightRa
           <TrendChart caption="Poids" points={shown.map((r) => ({ date: r.date, value: r.weight }))} format={formatWeight} goal={goal} bands={bands} />
         </>
       )}
+      <button type="button" className="btn" onClick={onEditGoal}>{goal === undefined ? 'Fixer un objectif final' : 'Modifier l’objectif final'}</button>
     </section>
   )
 }
@@ -165,6 +164,7 @@ function RangesCard({ rows, ranges }: { rows: WeighIn[]; ranges: WeightRange[] }
   const today = isoDate()
   const [edit, setEdit] = useState<{ scope: Scope; start: string } | null>(null)
   const [past, setPast] = useState(false)
+  const [future, setFuture] = useState(false)
   const old = ranges.filter((r) => endOf(r) < today)
   const status = (r: WeightRange) => {
     if (r.start > today) return 'À venir'
@@ -186,11 +186,14 @@ function RangesCard({ rows, ranges }: { rows: WeighIn[]; ranges: WeightRange[] }
       ))}
     </div>
   )
-  const next = ranges.filter((r) => endOf(r) >= today)
+  const now = ranges.filter((r) => r.start <= today && endOf(r) >= today)
+  const next = ranges.filter((r) => r.start > today)
   return (
     <section className="card">
       <h2>Fourchettes</h2>
-      {next.length ? list(next) : <p className="muted">Fixe un minimum et un maximum pour une semaine ou un mois.</p>}
+      {now.length ? list(now) : <p className="muted">{next.length ? 'Aucune fourchette pour aujourd’hui.' : 'Fixe un minimum et un maximum pour une semaine ou un mois.'}</p>}
+      {future && list(next)}
+      {next.length > 0 && <button type="button" className="btn btn-quiet" aria-expanded={future} onClick={() => setFuture(!future)}>{future ? 'Masquer les fourchettes à venir' : `Voir les fourchettes à venir (${next.length})`}</button>}
       <button type="button" className="btn" onClick={() => setEdit({ scope: 'week', start: startOf('week', today) })}><Plus size={20} /> Ajouter une fourchette</button>
       {past && list(old.toReversed())}
       {old.length > 0 && <button type="button" className="btn btn-quiet" onClick={() => setPast(!past)}>{past ? 'Masquer les fourchettes passées' : `Voir les fourchettes passées (${old.length})`}</button>}

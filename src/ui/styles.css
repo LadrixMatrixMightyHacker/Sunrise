@@ -116,6 +116,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn-primary:hover, .btn-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* Inactif : gris de la charte, lisible, plutôt qu'un rouge délavé. */
+.btn-primary:disabled { opacity: 1; background: var(--sunk); border-color: var(--line); color: var(--muted); }
 .btn-danger { color: var(--danger); border-color: var(--danger); }
 .btn-quiet { background: none; border-color: transparent; }
 .btn-block { width: 100%; }
