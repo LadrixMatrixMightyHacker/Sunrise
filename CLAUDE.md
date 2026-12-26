@@ -88,6 +88,12 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - Bibliothèque : catégorie et recherche dans l'adresse (`?cat=…&q=…`) ; la fiche exercice y revient.
 - Illustrations : dessin au trait uniquement (choix de l'utilisateur) ; 11 exercices, script de préparation hors dépôt.
 
+## Unslop (26/12)
+
+- Graisses 400, 500 et 600 seulement ; pas d'italique. Icônes : trait unique réglé dans `styles.css` (`.lucide`).
+- Onglet actif : ligne d'horizon rouge. Le rouge reste à l'action principale, au cycle en cours et aux courbes.
+- Couleur de catégorie : un point sur la tuile (`.tile::after`), l'icône reste neutre.
+
 ## Pièges déjà rencontrés
 
 - `useEffect(() => window.scrollTo(0, 0))` donne un écran blanc : les navigateurs récents renvoient une promesse.

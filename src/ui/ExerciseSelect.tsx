@@ -37,7 +37,7 @@ export function ExerciseSelect({ library, sets, value, onChange }: { library: Li
     <div className="picker">
       <label className="search">
         <Search size={18} className="muted" />
-        <input type="search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" placeholder="Rechercher" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <div className="wrap picker-groups" role="group" aria-label="Familles d’exercices">
         <Chip on={!category} onClick={() => setCategory(null)}>Toutes</Chip>
@@ -47,7 +47,7 @@ export function ExerciseSelect({ library, sets, value, onChange }: { library: Li
         {shown.map((e) => (
           <button key={e.id} type="button" role="option" aria-selected={e.id === value} className="chip pick" aria-pressed={e.id === value} onClick={() => onChange(e.id)}>{e.name}</button>
         ))}
-        {!shown.length && <p className="muted small">Aucun exercice ne correspond.</p>}
+        {!shown.length && <p className="muted small">Aucun exercice ne correspond</p>}
       </div>
       {/* Exercice choisi, en bas de la fenêtre de choix (review du 24/12). */}
       {selected && (

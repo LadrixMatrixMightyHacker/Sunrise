@@ -75,7 +75,7 @@ export function TodayPage() {
           <div className="list">
             {others.map((s) => (
               <button key={s.id} type="button" className="item" onClick={() => (doneBy.has(s.id) ? nav(`/historique/${doneBy.get(s.id)}`) : setPreview(s))}>
-                <span className="muted num" style={{ width: 34 }}>{DAYS[s.day]!.slice(0, 3)}.</span>
+                <span className="muted num" style={{ width: 36 }}>{DAYS[s.day]!.slice(0, 3)}.</span>
                 <span className="grow" style={{ fontWeight: 600 }}>{s.name}</span>
                 {doneBy.has(s.id) && <span className="badge badge-done"><Check size={14} /> Réalisée</span>}
               </button>

@@ -16,7 +16,7 @@ import { lapWatch, pauseWatch, resetWatch, run, startRun, startWatch, useNow, wa
 
 export const TimerNav = () => <SubNav label="Type de timer" links={[{ to: '/timer', label: 'Rounds' }, { to: '/timer/chrono', label: 'Chronomètre' }]} />
 
-const short = (s: number) => (s < 60 ? `${s} s` : s % 60 ? clock(s).replace(/^0/, '') : `${s / 60} min`)
+const short = (s: number) => (s < 60 ? `${s}\u00a0s` : s % 60 ? clock(s).replace(/^0/, '') : `${s / 60}\u00a0min`)
 
 /** Résumé lisible : « 8 rounds · Effort 20 s / repos 10 s ». */
 export function summary(t: IntervalTimer): string {
@@ -54,7 +54,7 @@ export function TimerPage() {
   return (
     <Page title="Timer" back="/">
       <TimerNav />
-      {running && <Link to="/timer/run" className="banner"><Play size={18} /><span className="grow">« {running.name} » est en cours.</span><b>Reprendre</b></Link>}
+      {running && <Link to="/timer/run" className="banner"><Play size={18} /><span className="grow">« {running.name} » est en cours</span><b>Reprendre</b></Link>}
       <div className="section-head">
         <h2>Mes timers</h2>
         <button type="button" className="btn" onClick={() => setEditing({})}><Plus size={18} /> Timer</button>

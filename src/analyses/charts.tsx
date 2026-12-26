@@ -4,6 +4,9 @@ import { fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
 const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12 } } as const
 const margin = { top: 12, right: 12, bottom: 0, left: 0 }
 
+/** Légende en gris : la couleur reste sur le trait, pas sur les mots. */
+const legendText = (name: unknown) => <span style={{ color: 'var(--muted)' }}>{String(name)}</span>
+
 function Tip({ value, label }: { value: string; label: string }) {
   return <div className="tip"><b className="num">{value}</b><span className="muted">{label}</span></div>
 }
@@ -77,7 +80,7 @@ export function WeekLine({ weeks, format, formatAxis, axisUnit, caption }: {
               const p = payload?.[0]?.payload as { week: string; value: number } | undefined
               return active && p ? <Tip value={format(p.value)} label={`Semaine du ${fmtShort(p.week)}`} /> : null
             }} />
-            <Line dataKey="value" type="monotone" stroke="var(--series)" strokeWidth={2.5} isAnimationActive={false}
+            <Line dataKey="value" type="monotone" stroke="var(--series)" strokeWidth={2} isAnimationActive={false}
               dot={weeks.length > 20 ? false : { r: 3, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
               activeDot={{ r: 6, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} />
           </LineChart>
@@ -125,11 +128,11 @@ export function MultiTrend({ series, format, caption }: { series: Series[]; form
                 </div>
               )
             }} />
-            <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: 'var(--muted)' }} />
+            <Legend iconType="plainline" formatter={legendText} wrapperStyle={{ fontSize: 13 }} />
             {series.map((s) => (
               <Line key={s.key} name={s.label} data={s.points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))} dataKey="value" type="linear"
                 stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '6 4' : undefined} isAnimationActive={false}
-                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5 }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} />
+                dot={many ? false : { r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 1.5, strokeDasharray: 'none' }} activeDot={{ r: 5, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -163,7 +166,7 @@ export function RadarWeb({ axes, current, previous, caption }: {
           <PolarAngleAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} />
           {previous && <Radar name="Période précédente" dataKey="previous" stroke="var(--sr-accent)" strokeDasharray="6 4" fill="var(--sr-accent)" fillOpacity={0.08} isAnimationActive={false} />}
           <Radar name="Période choisie" dataKey="current" stroke="var(--sr-primary)" strokeWidth={2} fill="var(--sr-primary)" fillOpacity={0.18} isAnimationActive={false} />
-          <Legend iconType="plainline" wrapperStyle={{ fontSize: 13, color: 'var(--muted)' }} />
+          <Legend iconType="plainline" formatter={legendText} wrapperStyle={{ fontSize: 13 }} />
         </RadarChart>
       </ResponsiveContainer>
     </div>
@@ -194,7 +197,7 @@ export function WeekStack({ weeks, keys, caption }: {
               </div>
             )
           }} />
-          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+          <Legend iconType="circle" iconSize={8} formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
           {keys.map((k) => <Bar key={k.key} dataKey={k.key} name={k.label} stackId="s" fill={k.color} isAnimationActive={false} />)}
         </BarChart>
       </ResponsiveContainer>
