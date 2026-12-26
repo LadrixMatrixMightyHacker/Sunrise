@@ -351,6 +351,8 @@ td:last-child, th:last-child { text-align: right; }
 /* Charte des illustrations : images déjà au format 480 × 360, niveaux de gris, fond blanc, sujet centré. */
 .ex-images { overflow: hidden; background: #fff; border-radius: 16px; border: 1px solid var(--sr-border); }
 .ex-images img { display: block; width: 100%; aspect-ratio: 4 / 3; }
+/* Animations importées : carrées, 180 × 180 à l'origine. */
+.ex-animation img { aspect-ratio: 1; width: min(100%, 280px); margin: 0 auto; }
 
 /* Review 4 : en-tête commun aux onglets */
 .brand-head { gap: 12px; min-height: 60px; }

@@ -90,6 +90,10 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 
 - Muscles sollicités retirés de l'appli (fiche, formulaire, crédits). `Exercise.muscles` reste dans les types : les
   muscles déjà saisis sur les exercices perso ne sont pas effacés.
+- Animations des exercices : © Gym visual, usage privé, **jamais dans le dépôt ni sur le site** (tous deux publics).
+  `scripts/animations.mjs` prépare un fichier depuis exercises-dataset (correspondances dans `SOURCES`) ; l'utilisateur
+  l'importe dans Réglages. Table `animations`, hors synchronisation et sauvegarde. Sinon, les dessins wger s'affichent.
+- Bibliothèque : 46 exercices ajoutés (91 en tout), 11 sans animation fidèle.
 
 ## Pièges déjà rencontrés
 
