@@ -57,7 +57,7 @@ export function TrackingPage() {
         </div>
         <Segmented label="Calcul de la complétion" value={method} onChange={(completion) => void patch('settings', SETTINGS_ID, { completion })}
           options={COMPLETIONS.map((c) => ({ value: c.id, label: c.label }))} />
-        <p className="muted small">{COMPLETIONS.find((c) => c.id === method)!.help} Moyenne des séances faites, sans compter les manquées.</p>
+        <p className="muted small">{COMPLETIONS.find((c) => c.id === method)!.help} Une séance manquée compte 0 %, une séance à venir ne compte pas.</p>
       </section>
       <section className="card">
         <h2>Évolution</h2>
