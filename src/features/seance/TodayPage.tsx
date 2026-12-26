@@ -41,7 +41,7 @@ export function TodayPage() {
   return (
     <Page brand title="Séance">
       <div className="quick-actions">
-        <button type="button" className="btn" onClick={() => start()}><Play size={18} /> Séance libre</button>
+        <button type="button" className="btn" onClick={() => start()}><Play size={18} /> Séance</button>
         <Link to="/timer" className="btn"><Timer size={18} /> Timer</Link>
         <Link to="/course" className="btn"><MapPin size={18} /> Course</Link>
         <button type="button" className="btn" onClick={() => start(undefined, true)}><Trophy size={18} /> Test</button>
