@@ -78,7 +78,7 @@ export function TimerRun() {
         {state.waiting
           ? <button type="button" className="timer-done" onClick={() => { unlockAudio(); primeTrack(); validateStep() }}><Check size={40} /> Fait</button>
           : <strong className="timer-count num" aria-live="off">{state.done ? clock(state.total) : clock(state.left)}</strong>}
-        <p className="timer-sub">{state.done ? 'Bravo, séance de timer terminée.' : state.waiting ? `Touche « Fait » pour lancer ${next ? `: ${next.label}${next.manual ? '' : ` ${clock(next.seconds)}`}` : 'la fin'}` : next ? `Ensuite : ${next.label}${next.manual ? ' (à valider)' : ` ${clock(next.seconds)}`}` : 'Dernière phase'}</p>
+        <p className="timer-sub">{state.done ? 'Séance de timer terminée' : state.waiting ? `Touche « Fait » pour lancer ${next ? `: ${next.label}${next.manual ? '' : ` ${clock(next.seconds)}`}` : 'la fin'}` : next ? `Ensuite : ${next.label}${next.manual ? ' (à valider)' : ` ${clock(next.seconds)}`}` : 'Dernière phase'}</p>
       </div>
       <div className="timer-figures num">
         <div><b>{phase.round}/{rounds}</b><span>Round</span></div>

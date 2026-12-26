@@ -12,7 +12,7 @@ Node.js 22 ou plus (construit avec 26.15.0). Sous PowerShell, utiliser `npm.cmd`
 2. `npm.cmd run build`
 3. `npm.cmd run preview -- --port 4173`, puis http://localhost:4173 (hors ligne compris)
 
-Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (49 tests) et
+Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `npm.cmd test` (60 tests) et
 `npm.cmd run build` (types compris). La configuration `apercu` de `.claude/launch.json` sert la version construite.
 
 ## Règles du produit
@@ -85,6 +85,12 @@ Pour modifier le code : `npm.cmd run dev`, http://localhost:5173. Contrôles : `
 - Qualités développées : vue « Semaine par semaine » (barres empilées par catégorie, `WeekStack`).
 - Bibliothèque : catégorie et recherche dans l'adresse (`?cat=…&q=…`) ; la fiche exercice y revient.
 - Illustrations : dessin au trait uniquement (choix de l'utilisateur) ; 11 exercices, script de préparation hors dépôt.
+
+## Unslop (26/12)
+
+- Graisses 400, 500 et 600 seulement ; pas d'italique. Icônes : trait unique réglé dans `styles.css` (`.lucide`).
+- Onglet actif : ligne d'horizon rouge. Le rouge reste à l'action principale, au cycle en cours et aux courbes.
+- Couleur de catégorie : un point sur la tuile (`.tile::after`), l'icône reste neutre.
 
 ## Review du 26/12
 
