@@ -205,6 +205,11 @@ textarea.input { resize: vertical; min-height: 72px; }
 .run { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .progress { height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
 .progress > i { display: block; height: 100%; background: var(--graphite); transition: width .25s; }
+/* Le nom de l'exercice reste sous le titre de la page tant que ses séries défilent. */
+.exercise-head { position: sticky; top: 64px; z-index: 3; margin: -8px -8px 0; padding: 8px; background: var(--surface); }
+/* Titre sur deux lignes au plus : l'en-tête garde 64 px, la hauteur sur laquelle se cale l'exercice. */
+.run-wrap .page-head { height: 64px; padding-block: 0; }
+.run-wrap .page-head h1 { font-size: 24px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .sets { display: grid; gap: 4px; margin: 0 -8px; }
 .set-grid { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
 .sets-head { padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
