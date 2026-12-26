@@ -32,4 +32,4 @@ function LoadsCombined({ sets, library }: GlobalAnalysisProps) {
   )
 }
 
-export const loadsCombined: Analysis = { id: 'charges', title: 'Progression des charges', scope: 'global', Component: LoadsCombined }
+export const loadsCombined: Analysis = { id: 'charges', title: 'Progression des charges', scope: 'global', tab: 'exercices', Component: LoadsCombined }

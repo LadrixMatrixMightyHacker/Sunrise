@@ -10,7 +10,7 @@ import type { WeighIn, WeightRange } from '../../domain/types'
 import { byDate, endOf, formatGap, formatRange, formatWeight, goalProgress, rangeStatus, shiftStart, spanLabel, startOf, validRange, validWeight, WEIGHT_MAX, WEIGHT_MIN, type Scope } from '../../domain/weight'
 import { confirmAsk, MetricInput, Page, Segmented, Sheet } from '../../ui'
 import { useSettings } from '../../ui/data'
-import { AnalyseNav } from '../historique/HistoryPage'
+import { AnalyseNav } from '../analyse/AnalyseNav'
 
 type Period = '42' | '90' | '365' | 'all'
 const SHORT_LIST = 8

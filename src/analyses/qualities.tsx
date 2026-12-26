@@ -67,4 +67,4 @@ function ByWeek({ sets, library }: Pick<GlobalAnalysisProps, 'sets' | 'library'>
   )
 }
 
-export const qualities: Analysis = { id: 'qualites', title: 'Qualités développées', scope: 'global', Component: Qualities }
+export const qualities: Analysis = { id: 'qualites', title: 'Qualités développées', scope: 'global', tab: 'general', Component: Qualities }

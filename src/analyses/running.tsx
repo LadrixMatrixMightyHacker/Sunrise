@@ -51,4 +51,4 @@ function Running({ sets, library }: GlobalAnalysisProps) {
   )
 }
 
-export const running: Analysis = { id: 'course', title: 'Course', scope: 'global', Component: Running }
+export const running: Analysis = { id: 'course', title: 'Course', scope: 'global', tab: 'general', Component: Running }

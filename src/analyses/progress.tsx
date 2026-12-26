@@ -10,7 +10,7 @@ export function mainMetric(exercise: Exercise, sets: SetLog[]): MetricKey | null
 }
 
 /**
- * Graphique propre à un exercice dans Historique > Par exercice (review du 24/12) : la meilleure
+ * Graphique propre à un exercice dans Analyse > Exercices (review du 24/12) : la meilleure
  * série de chaque séance sur sa grandeur principale, de la première séance à la dernière.
  */
 export function ExerciseProgress({ exercise, sets }: { exercise: Exercise; sets: SetLog[] }) {

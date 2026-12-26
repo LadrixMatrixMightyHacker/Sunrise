@@ -1,18 +1,19 @@
-import { Check, Plus, Trash2, Trophy } from 'lucide-react'
+import { Check, Info, Plus, Trash2, Trophy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
 import { addLogItem, addLogSet, deleteLog } from '../../db/program'
 import { alive, patch, remove } from '../../db/repo'
-import { fmtFull, fmtShort } from '../../domain/dates'
+import { fmtFull } from '../../domain/dates'
 import { editActual, entryMetrics, previousValues, resolveActual } from '../../domain/execution'
 import { formatTime, formatValues, METRICS, stepOf, unitOf } from '../../domain/metrics'
-import type { Exercise, MetricKey, PlannedItem, SessionLog, SetLog } from '../../domain/types'
-import { confirmAsk, Empty, MetricInput, Page, TimedTitle } from '../../ui'
+import type { Exercise, MetricKey, PlannedItem, SetLog } from '../../domain/types'
+import { confirmAsk, Empty, MetricInput, Page, Sheet, TimedTitle } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
 import { ExerciseIcon } from '../../ui/icons'
 import { ExercisePicker } from '../exercices/ExerciseList'
+import { ExerciseInfo } from '../exercices/ExerciseInfo'
 import { startRest, stopRest, unlockAudio, useRest, useWakeLock } from './rest'
 
 export function SessionPage() {
@@ -22,6 +23,7 @@ export function SessionPage() {
   const settings = useSettings()
   const [openId, setOpenId] = useState<string | null | undefined>(undefined)
   const [picking, setPicking] = useState(false)
+  const [info, setInfo] = useState<Exercise | null>(null)
   const scrollNext = useRef(false)
   const data = useLiveQuery(async () => {
     const log = await db.sessionLogs.get(logId)
@@ -100,19 +102,24 @@ export function SessionPage() {
         {log.items.map((item) => {
           const sets = ordered.filter((s) => s.itemId === item.id)
           const exercise = library.byId.get(item.exerciseId)
-          const unit = exercise?.distanceUnit ?? 'm'
           if (!sets.length) return null
           return (
             <section key={item.id} className="card">
               <div className="row exercise-head">
-                <ExerciseIcon exercise={exercise ?? { icon: 'dumbbell', image: null }} color={library.colorOf(exercise)} />
+                {exercise
+                  ? (
+                    <button type="button" className="tile-btn" aria-label={`Infos : ${exercise.name}`} onClick={() => setInfo(exercise)}>
+                      <ExerciseIcon exercise={exercise} color={library.colorOf(exercise)} />
+                      <Info size={18} aria-hidden />
+                    </button>
+                  )
+                  : <ExerciseIcon exercise={{ icon: 'dumbbell', image: null }} color="gray" />}
                 <div className="grow">
                   <h2>{exercise?.name ?? 'Exercice inconnu'}</h2>
                   {item.rest !== null && <p className="muted small">Repos {formatTime(item.rest)}</p>}
                 </div>
               </div>
               {item.note && <p>{item.note}</p>}
-              <LastTime log={log} exerciseId={item.exerciseId} unit={unit} />
               <div className="sets">
                 <div className="set-grid sets-head"><span /><span>Prévu</span><span>Réalisé</span><span /></div>
                 {sets.map((s, i) => (
@@ -128,6 +135,13 @@ export function SessionPage() {
         })}
         <button type="button" className="btn" onClick={() => setPicking(true)}><Plus size={20} /> Ajouter un exercice</button>
         {picking && <ExercisePicker library={library} onClose={() => setPicking(false)} onPick={(e) => { setPicking(false); setOpenId(undefined); void addLogItem(log, e) }} />}
+        {info && (
+          <Sheet title={info.name} onClose={() => setInfo(null)}>
+            {/* La fenêtre couvre le chrono du bas : le repos en cours reste visible ici. */}
+            {rest && <p className="banner num" role="timer">{rest.seconds ? `Repos ${formatTime(rest.seconds)}` : 'Repos terminé, c’est reparti'}</p>}
+            <div className="ex-info"><ExerciseInfo exercise={info} library={library} links={false} /></div>
+          </Sheet>
+        )}
       </Page>
       <div className="dock">
         {rest && (
@@ -204,16 +218,4 @@ function SetRow({ set, number, open, exercise, metrics, suggestion, onToggle, on
       )}
     </div>
   )
-}
-
-/** Rappel de la dernière performance sur le même exercice. */
-function LastTime({ log, exerciseId, unit }: { log: SessionLog; exerciseId: string; unit: Exercise['distanceUnit'] }) {
-  const last = useLiveQuery(async () => {
-    const sets = alive(await db.setLogs.where('exerciseId').equals(exerciseId).toArray()).filter((s) => s.done && s.sessionLogId !== log.id && (s.doneAt ?? 0) < log.startedAt)
-    const latest = sets.sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))[0]
-    if (!latest) return null
-    return { date: latest.date, sets: sets.filter((s) => s.sessionLogId === latest.sessionLogId).sort((a, b) => a.index - b.index) }
-  }, [exerciseId, log.id])
-  if (!last) return null
-  return <p className="muted small num">Dernière fois, {fmtShort(last.date)} : {last.sets.map((s) => formatValues(s.actual, unit)).join(', ')}</p>
 }

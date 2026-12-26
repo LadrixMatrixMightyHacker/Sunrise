@@ -4,7 +4,8 @@ import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { ExercisePage } from './features/exercices/ExercisePage'
 import { LibraryPage } from './features/exercices/LibraryPage'
-import { HistoryPage } from './features/historique/HistoryPage'
+import { ExercisesPage } from './features/analyse/ExercisesPage'
+import { TrackingPage } from './features/analyse/TrackingPage'
 import { LogPage } from './features/historique/LogPage'
 import { MesoPage } from './features/programme/MesoPage'
 import { ProgramPage } from './features/programme/ProgramPage'
@@ -24,7 +25,7 @@ import { useWakeLock } from './features/seance/rest'
 const AnalysisPage = lazy(() => import('./features/analyse/AnalysisPage'))
 const WeightPage = lazy(() => import('./features/poids/WeightPage'))
 
-// Exercices vit dans Programme, Historique dans Analyse : `also` allume l'onglet sur ces adresses.
+// Exercices vit dans Programme, l'historique dans Analyse > Suivi : `also` allume l'onglet sur ces adresses.
 const TABS = [
   // Le timer se lance depuis Séance, qui reste allumé sur ses pages.
   { to: '/', label: 'Séance', Icon: Play, also: ['/timer'] as string[] },
@@ -56,8 +57,10 @@ function Shell() {
           <Route path="/programme/exercices" element={<LibraryPage />} />
           <Route path="/programme/exercices/:id" element={<ExercisePage />} />
           <Route path="/exercices" element={<Navigate to="/programme/exercices" replace />} />
-          <Route path="/analyse/historique" element={<HistoryPage />} />
-          <Route path="/historique" element={<Navigate to="/analyse/historique" replace />} />
+          <Route path="/analyse/suivi" element={<TrackingPage />} />
+          <Route path="/analyse/exercices" element={<ExercisesPage />} />
+          <Route path="/analyse/historique" element={<Navigate to="/analyse/suivi" replace />} />
+          <Route path="/historique" element={<Navigate to="/analyse/suivi" replace />} />
           <Route path="/historique/:logId" element={<LogPage />} />
           <Route path="/analyse" element={<AnalysisPage />} />
           <Route path="/analyse/poids" element={<WeightPage />} />
