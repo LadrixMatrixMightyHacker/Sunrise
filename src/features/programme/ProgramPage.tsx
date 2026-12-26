@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { db } from '../../db/db'
-import { addSession, copyMesocycle, createMesocycle, weeksOf } from '../../db/program'
+import { addSession, copyMesocycle, createMesocycle, sessionsOf, weeksOf } from '../../db/program'
 import { alive } from '../../db/repo'
 import { addDays, fmtShort, fmtWeek, isoDate, mondayOf } from '../../domain/dates'
 import type { Mesocycle, Week } from '../../domain/types'
@@ -38,60 +38,89 @@ export function WeekRows({ weeks, template }: { weeks: Week[]; template?: boolea
   )
 }
 
+function CycleRows({ rows }: { rows: { meso: Mesocycle; weeks: Week[] }[] }) {
+  const current = mondayOf(isoDate())
+  return (
+    <div className="list">
+      {rows.map(({ meso, weeks }) => {
+        const last = weeks.at(-1)
+        const index = weeks.findIndex((w) => w.startDate === current)
+        return (
+          <Link key={meso.id} to={`/programme/cycle/${meso.id}`} className="item">
+            <span className="grow">
+              <span style={{ display: 'block', fontWeight: 600 }}>{meso.name}</span>
+              <span className="muted small">
+                {last ? `${fmtShort(weeks[0]!.startDate)} – ${fmtShort(addDays(last.startDate, 6))}, ${weeks.length} semaine${weeks.length > 1 ? 's' : ''}` : 'Aucune semaine'}
+              </span>
+            </span>
+            {index >= 0 && <span className="badge">Semaine {index + 1}/{weeks.length}</span>}
+            <ChevronRight size={20} className="muted" />
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
 export function ProgramPage() {
   const nav = useNavigate()
   const [creating, setCreating] = useState(false)
+  const [showPast, setShowPast] = useState(false)
   const data = useLiveQuery(async () => {
     const all = alive(await db.mesocycles.toArray())
     const mesos = all.filter((m) => !m.template)
     const rows = await Promise.all(mesos.map(async (m) => ({ meso: m, weeks: await weeksOf(m.id) })))
-    rows.sort((a, b) => (b.weeks[0]?.startDate ?? '').localeCompare(a.weeks[0]?.startDate ?? ''))
+    const current = mondayOf(isoDate())
+    const week = rows.flatMap((r) => r.weeks.map((w, i) => ({ meso: r.meso, week: w, index: i + 1, count: r.weeks.length }))).find((x) => x.week.startDate === current)
+    const planned = week ? await sessionsOf(week.week.id) : []
+    const logged = new Set(alive(await db.sessionLogs.toArray()).filter((l) => l.finishedAt).map((l) => l.plannedSessionId))
+    // En cours, puis à venir du plus proche au plus lointain (sans semaine : à remplir), puis passés du plus récent au plus ancien.
+    const begin = (r: (typeof rows)[number]) => r.weeks[0]?.startDate ?? '9999'
+    const isPast = (r: (typeof rows)[number]) => !!r.weeks.length && r.weeks.at(-1)!.startDate < current
+    rows.sort((a, b) => begin(a).localeCompare(begin(b)))
     return {
-      rows,
+      rows: rows.filter((r) => !isPast(r)),
+      past: rows.filter(isPast).reverse(),
+      now: week && { ...week, planned: planned.length, done: planned.filter((s) => logged.has(s.id)).length },
       models: await Promise.all(all.filter((m) => m.template).sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(async (m) => ({ meso: m, weeks: (await weeksOf(m.id)).length }))),
       loose: (await weeksOf(null)).reverse(),
       templates: alive(await db.plannedSessions.toArray()).filter((s) => !s.weekId).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     }
   }, [])
   if (!data) return null
-  const { rows, loose, templates, models } = data
-  const current = mondayOf(isoDate())
+  const { rows, past, now, loose, templates, models } = data
 
   return (
     <Page brand title="Programme">
       <ProgramNav />
-      {!rows.length && !loose.length ? (
+      {!rows.length && !past.length && !loose.length ? (
         <Empty title="Aucune programmation pour l’instant">
           <p>Planifie un cycle : ses semaines se remplissent ensuite une à une, décharges comprises.</p>
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Créer un cycle</button>
         </Empty>
       ) : (
         <>
+          {now && (
+            <div className="list">
+              <Link to={`/programme/semaine/${now.week.id}`} className="item">
+                <span className="grow">
+                  <span style={{ display: 'block', fontWeight: 700 }}>Cette semaine</span>
+                  <span className="muted small">{now.meso.name}, semaine {now.index}/{now.count}, {fmtWeek(now.week.startDate)}</span>
+                </span>
+                {now.planned > 0 && <span className="badge num">{now.done}/{now.planned} faites</span>}
+                <ChevronRight size={20} className="muted" />
+              </Link>
+            </div>
+          )}
           <YearGantt />
           <div className="section-head">
             <h2>Cycles</h2>
             <button type="button" className="btn" onClick={() => setCreating(true)}><Plus size={18} /> Cycle</button>
           </div>
-          {rows.length > 0 ? (
-            <div className="list">
-              {rows.map(({ meso, weeks }) => {
-                const last = weeks.at(-1)
-                const index = weeks.findIndex((w) => w.startDate === current)
-                return (
-                  <Link key={meso.id} to={`/programme/cycle/${meso.id}`} className="item">
-                    <span className="grow">
-                      <span style={{ display: 'block', fontWeight: 600 }}>{meso.name}</span>
-                      <span className="muted small">
-                        {last ? `${fmtShort(weeks[0]!.startDate)} – ${fmtShort(addDays(last.startDate, 6))}, ${weeks.length} semaine${weeks.length > 1 ? 's' : ''}` : 'Aucune semaine'}
-                      </span>
-                    </span>
-                    {index >= 0 && <span className="badge">Semaine {index + 1}/{weeks.length}</span>}
-                    <ChevronRight size={20} className="muted" />
-                  </Link>
-                )
-              })}
-            </div>
-          ) : <p className="muted">Un cycle regroupe plusieurs semaines autour d’un objectif.</p>}
+          {rows.length > 0 && <CycleRows rows={rows} />}
+          {!rows.length && <p className="muted">{past.length ? 'Aucun cycle en cours ou à venir.' : 'Un cycle regroupe plusieurs semaines autour d’un objectif.'}</p>}
+          {showPast && <CycleRows rows={past} />}
+          {past.length > 0 && <button type="button" className="btn btn-quiet" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>{showPast ? 'Masquer les cycles passés' : `Voir les cycles passés (${past.length})`}</button>}
 
           <div className="section-head">
             <h2>Modèles de cycle</h2>
