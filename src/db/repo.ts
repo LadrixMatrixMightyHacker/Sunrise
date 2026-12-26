@@ -59,6 +59,16 @@ export async function remove(kind: Kind, ids: string[]): Promise<void> {
   changed()
 }
 
+/** Une pesée par jour : peser deux fois le même jour, même sur deux appareils, remplace la valeur. */
+export async function saveWeighIn(date: string, weight: number): Promise<void> {
+  const id = `poids-${date}`
+  await db.transaction('rw', db.weighIns, async () => {
+    const before = await db.weighIns.get(id)
+    await db.weighIns.put({ id, date, weight, updatedAt: Math.max(Date.now(), (before?.updatedAt ?? 0) + 1), deleted: 0, dirty: 1 })
+  })
+  changed()
+}
+
 export const alive = <T extends SyncBase>(rows: T[]): T[] => rows.filter((r) => !r.deleted)
 
 /* ---------- Sauvegarde fichier ---------- */

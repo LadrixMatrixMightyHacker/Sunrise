@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmtFull, fmtShort, isoDate, parseDate } from '../domain/dates'
 
 const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12 } } as const
@@ -11,13 +11,16 @@ function Tip({ value, label }: { value: string; label: string }) {
 export interface TrendPoint { date: string; value: number; detail?: string }
 
 /** Évolution dans le temps. L'axe respecte les vraies dates : une coupure se voit. */
-export function TrendChart({ points, format, reversed, caption }: {
+export function TrendChart({ points, format, reversed, goal, caption }: {
   points: TrendPoint[]
   format: (v: number) => string
   /** Pour une allure : plus bas est meilleur, donc affiché plus haut. */
   reversed?: boolean
+  /** Objectif : ligne pointillée horizontale, toujours visible dans le graphique. */
+  goal?: number
   caption: string
 }) {
+  const detailed = points.some((p) => p.detail)
   const data = points.map((p) => ({ ...p, t: parseDate(p.date).getTime() }))
   return (
     <>
@@ -31,6 +34,7 @@ export function TrendChart({ points, format, reversed, caption }: {
               const p = payload?.[0]?.payload as TrendPoint | undefined
               return active && p ? <Tip value={format(p.value)} label={[fmtFull(p.date), p.detail].filter(Boolean).join(', ')} /> : null
             }} />
+            {goal !== undefined && <ReferenceLine y={goal} ifOverflow="extendDomain" stroke="var(--sr-accent)" strokeWidth={1.5} strokeDasharray="6 4" />}
             <Line dataKey="value" type="linear" stroke="var(--series)" strokeWidth={2} isAnimationActive={false}
               dot={data.length > 30 ? false : { r: 4, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
               activeDot={{ r: 6, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} />
@@ -40,8 +44,8 @@ export function TrendChart({ points, format, reversed, caption }: {
       <details className="table">
         <summary>Voir les valeurs</summary>
         <table>
-          <thead><tr><th>Date</th><th>Série</th><th>Valeur</th></tr></thead>
-          <tbody>{[...points].reverse().map((p) => <tr key={p.date}><td>{fmtFull(p.date)}</td><td>{p.detail}</td><td>{format(p.value)}</td></tr>)}</tbody>
+          <thead><tr><th>Date</th>{detailed && <th>Série</th>}<th>Valeur</th></tr></thead>
+          <tbody>{[...points].reverse().map((p) => <tr key={p.date}><td>{fmtFull(p.date)}</td>{detailed && <td>{p.detail}</td>}<td>{format(p.value)}</td></tr>)}</tbody>
         </table>
       </details>
     </>

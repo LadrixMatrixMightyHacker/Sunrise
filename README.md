@@ -65,6 +65,8 @@ y sont attachées.
 Démarrer une séance crée un `sessionLogs` avec une copie figée du prévu, et un `setLogs` par série
 (`target` = prévu, `actual` = réalisé, `done`). Unités stockées : kg, secondes, mètres, secondes par km.
 
+`weighIns` garde une pesée par jour ; l'objectif de poids est dans `settings`.
+
 Synchronisation : chaque élément porte un horodatage, la version la plus récente gagne, élément par élément. Les
 suppressions sont des marqueurs, pour se propager. Côté serveur, une seule table générique `records`, protégée par
 utilisateur (RLS) : ajouter un champ ou un sport ne demande aucune migration.

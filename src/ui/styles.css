@@ -331,10 +331,6 @@ td:last-child, th:last-child { text-align: right; }
 .check-toggle { border: 1.5px solid var(--line); border-radius: var(--r-sm); width: 44px; height: 44px; }
 .check-toggle[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .timer-done { display: inline-flex; align-items: center; gap: 12px; min-height: 120px; padding: 0 44px; border: 0; border-radius: var(--sr-radius-pill); background: var(--phase-ink); color: var(--phase-bg); font-size: 44px; font-weight: 800; margin: 12px 0; }
-.picker { display: grid; gap: 10px; padding: 14px; border-radius: var(--r); background: var(--surface); }
-.picker .scroll-x { margin: 0 -14px; padding: 0 14px; }
-.picker-list { max-height: 152px; overflow-y: auto; }
-.picker .chip { min-height: 40px; font-size: 14px; }
 .search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--sr-radius-pill); background: var(--bg); }
 .search input { flex: 1; min-width: 0; border: 0; background: none; font-size: 16px; outline: none; }
 .credit { font-size: 13px; }
@@ -383,8 +379,6 @@ td:last-child, th:last-child { text-align: right; }
 .scroll-arrow { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--sr-border); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .15); }
 .scroll-arrow.left { left: -6px; }
 .scroll-arrow.right { right: -6px; }
-.picker .scroll-arrow.left { left: -4px; }
-.picker .scroll-arrow.right { right: -4px; }
 
 /* Phrase secrète : champ texte masqué (pas de champ mot de passe, pour éviter les mots de passe générés). */
 .input.secret { -webkit-text-security: disc; text-security: disc; }
@@ -421,8 +415,20 @@ td:last-child, th:last-child { text-align: right; }
 .step-pick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
 .step-pick svg { flex: none; }
 .step-line { padding-left: 4px; }
-.picker-current { padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* Réglages > Écran toujours allumé > Diagnostic. */
 details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .diag { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: var(--sunk); border-radius: var(--r); padding: 10px 12px; margin: 6px 0 10px; }
+
+/* Choix d'un exercice : « Tous » reste en place, les exercices récents défilent à côté. */
+.pick-row { display: flex; align-items: center; gap: 8px; }
+.pick-row > .scroll-row { flex: 1; min-width: 0; }
+.pick-row .scroll-x { margin-left: 0; padding-left: 0; }
+.pick-all { display: inline-flex; align-items: center; gap: 6px; flex: none; border-color: var(--ink); font-weight: 700; }
+.pick-group { display: grid; gap: 6px; }
+.item[aria-pressed='true'] { background: var(--sunk); }
+
+/* Analyse > Poids. */
+.weigh-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.weigh-form > .field { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.weigh-form > .btn, .weigh-form > p { grid-column: 1 / -1; }

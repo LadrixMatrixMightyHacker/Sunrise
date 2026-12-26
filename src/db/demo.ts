@@ -146,5 +146,13 @@ export function buildDemo(now = new Date()): DemoBackup {
     sessionLogs.push(log)
   }
 
-  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs, timers } }
+  // Pesées, deux par semaine environ, qui descendent de 80 vers 76,5 kg ; objectif 75 kg.
+  const weighIns: Record<string, unknown>[] = []
+  for (let n = 26 * 7; n > 0; n -= 3 + Math.floor(rnd() * 2)) {
+    const d = plus(today, -n)
+    weighIns.push({ ...base(at(d, 8)), id: `poids-${iso(d)}`, date: iso(d), weight: Math.round((76.5 + (3.5 * n) / 182 + (rnd() - 0.5) * 0.8) * 10) / 10 })
+  }
+  const settings = [{ ...base(created), id: 'settings', formula: 'epley', restSound: true, weightGoal: 75 }]
+
+  return { app: 'meso', version: 1, exportedAt: now.toISOString(), tables: { mesocycles, weeks, plannedSessions, sessionLogs, setLogs, timers, weighIns, settings } }
 }
