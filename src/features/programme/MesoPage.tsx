@@ -40,6 +40,17 @@ export function MesoPage() {
           <button type="button" className="btn btn-primary" onClick={() => setUsing(true)}><CalendarPlus size={18} /> Utiliser ce modèle</button>
         </div>
       )}
+      {meso.goal && <p>{meso.goal}</p>}
+      <div className="section-head">
+        <h2>Semaines</h2>
+        <div className="row">
+          {!model && <button type="button" className="btn" onClick={() => addDeload(id)}><Plus size={16} /> Décharge</button>}
+          <button type="button" className="btn" onClick={() => addWeek(id)}><Plus size={16} /> Semaine</button>
+        </div>
+      </div>
+      {weeks.length > 0 && <WeekRows weeks={weeks} template={model} />}
+      <p className="muted small">Remplis la première semaine, puis duplique-la depuis sa page en ajustant les charges. Pour placer une décharge entre deux semaines, ouvre la semaine qui la précède.</p>
+      <div className="section-head"><h2>{model ? 'Réglages du modèle' : 'Réglages du cycle'}</h2></div>
       <div className="card">
         <TextField label="Nom" value={meso.name} required onSave={(name) => patch('mesocycles', id, { name })} />
         <TextField label="Objectif" value={meso.goal} onSave={(goal) => patch('mesocycles', id, { goal })} />
@@ -50,15 +61,6 @@ export function MesoPage() {
           </label>
         )}
       </div>
-      <div className="section-head">
-        <h2>Semaines</h2>
-        <div className="row">
-          {!model && <button type="button" className="btn" onClick={() => addDeload(id)}><Plus size={16} /> Décharge</button>}
-          <button type="button" className="btn" onClick={() => addWeek(id)}><Plus size={16} /> Semaine</button>
-        </div>
-      </div>
-      {weeks.length > 0 && <WeekRows weeks={weeks} template={model} />}
-      <p className="muted small">Remplis la première semaine, puis duplique-la depuis sa page en ajustant les charges. Pour placer une décharge entre deux semaines, ouvre la semaine qui la précède.</p>
       {!model && <button type="button" className="btn" onClick={saveAsModel}><BookmarkPlus size={18} /> Enregistrer comme modèle</button>}
       <button type="button" className="btn btn-quiet btn-danger" onClick={del}><Trash2 size={18} /> {model ? 'Supprimer le modèle' : 'Supprimer le cycle'}</button>
       {using && <MesoForm fixed={meso} onClose={() => setUsing(false)} onDone={(c) => nav(`/programme/cycle/${c}`)} />}
