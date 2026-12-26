@@ -41,7 +41,7 @@ export interface Exercise extends SyncBase {
   metrics: MetricKey[]
   /** Unité d'affichage ; le stockage est toujours en mètres. */
   distanceUnit: DistanceUnit
-  /** Muscles choisis pour un exercice créé (la bibliothèque a les siens dans db/muscles.ts). */
+  /** Ancien champ, plus affiché ni modifiable (review du 26/12) : gardé pour ne pas perdre les données déjà saisies. */
   muscles?: { primary: string[]; secondary: string[] }
   /** 1 = fourni par la bibliothèque Sunrise : figé, mis à jour avec l'application. */
   builtin?: 0 | 1

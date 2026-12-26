@@ -9,6 +9,8 @@ import { confirmAsk, Page, Segmented } from '../../ui'
 import { useSettings } from '../../ui/data'
 import { setTheme, useTheme } from '../../ui/theme'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { clearAnimations, countAnimations, importAnimations } from '../../db/animations'
 import { useWakeReport } from '../seance/rest'
 
 export function SettingsPage() {
@@ -41,6 +43,7 @@ export function SettingsPage() {
         <p className="muted small">Écran verrouillé, une appli web ne peut plus déclencher de son. Avec « Oui », le timer joue une bande-son préparée d’avance (silences et bips) qui continue écran verrouillé. Contrepartie : l’iPhone met ta musique en pause pendant le timer. Avec « Non », l’écran reste allumé et les bips passent par-dessus la musique.</p>
       </section>
       <SyncCard />
+      <AnimationsCard />
       <BackupCard />
       <CreditsCard />
     </Page>
@@ -254,6 +257,38 @@ function BackupCard() {
     </section>
   )
 }
+
+/** Animations des exercices : fichier personnel, gardé sur l'appareil et jamais publié avec l'application. */
+function AnimationsCard() {
+  const count = useLiveQuery(countAnimations)
+  const [message, setMessage] = useState('')
+  return (
+    <section className="card">
+      <h2>Animations des exercices</h2>
+      <p className="muted small">Ton fichier d’animations reste sur cet appareil : il n’est ni publié, ni synchronisé, ni inclus dans la sauvegarde. Les animations remplacent les illustrations dans les fiches.</p>
+      <label className="btn">
+        <Upload size={20} /> {count ? 'Remplacer mes animations' : 'Importer mes animations'}
+        <input type="file" accept="application/json,.json" hidden onChange={async (e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          setMessage('Import en cours…')
+          try {
+            setMessage(`${await importAnimations(await file.text())} animations importées.`)
+          } catch {
+            setMessage('Ce fichier n’est pas un fichier d’animations Sunrise. Rien n’a été modifié.')
+          }
+        }} />
+      </label>
+      {!!count && <button type="button" className="btn btn-quiet" onClick={async () => {
+        await clearAnimations()
+        setMessage('Animations retirées de cet appareil.')
+      }}>Retirer les {count} animations</button>}
+      {message && <p role="status">{message}</p>}
+    </section>
+  )
+}
+
 /** Sources et licences, regroupées ici plutôt que sous chaque fiche. */
 function CreditsCard() {
   const authors = [...new Set(Object.values(EXERCISE_IMAGES).map((i) => i.author).filter((a) => a !== 'contributeur wger'))].sort()
@@ -264,10 +299,6 @@ function CreditsCard() {
       <dl className="credits">
         <dt>Illustrations des exercices</dt>
         <dd>wger.de, licences {licenses.join(' et ')}. Auteurs : {authors.join(', ')} et contributeurs wger. Chaque fiche indique son auteur.</dd>
-        <dt>Muscles sollicités</dt>
-        <dd>free-exercise-db (domaine public).</dd>
-        <dt>Schéma du corps</dt>
-        <dd>react-body-highlighter (licence MIT).</dd>
         <dt>Police</dt>
         <dd>Inter (licence SIL Open Font).</dd>
       </dl>

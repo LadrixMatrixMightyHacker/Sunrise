@@ -10,9 +10,8 @@ import { confirmAsk, Empty, Page, Segmented } from '../../ui'
 import { useLibrary, useSettings } from '../../ui/data'
 import { ExerciseIcon, Glyph } from '../../ui/icons'
 import { ByExercise } from '../historique/HistoryPage'
-import { MUSCLES, type MuscleInfo } from '../../db/muscles'
-import { BodyMap } from '../../ui/body/BodyMap'
 import { EXERCISE_IMAGES } from '../../db/exerciseImages'
+import { ANIMATION_CREDIT } from '../../db/animations'
 import { ExerciseForm } from './ExerciseForm'
 
 type Tab = 'about' | 'history' | 'progress'
@@ -31,14 +30,14 @@ export function ExercisePage() {
     logs: alive(await db.sessionLogs.toArray()).filter((l) => l.finishedAt).sort((a, b) => b.startedAt - a.startedAt),
     sets: alive(await db.setLogs.where('exerciseId').equals(id).toArray()).filter((s) => s.done),
   }), [id])
-  if (!library || !data) return null
+  const animation = useLiveQuery(async () => (await db.animations.get(id))?.data ?? null, [id])
+  if (!library || !data || animation === undefined) return null
   const exercise = library.byId.get(id)
   if (!exercise || exercise.deleted) return <Page title="Exercice introuvable" back={back}><p className="muted">Cet exercice a été supprimé.</p></Page>
   const category = library.categoryById.get(exercise.categoryId)
   const finished = new Set(data.logs.map((l) => l.id))
   const sets = data.sets.filter((s) => finished.has(s.sessionLogId))
   const own = !exercise.builtin
-  const muscles = (MUSCLES[exercise.id] ?? exercise.muscles) as MuscleInfo | undefined
 
   const del = async () => {
     if (!(await confirmAsk({ title: 'Supprimer l’exercice ?', text: `« ${exercise.name} » disparaîtra de la bibliothèque. Les séances déjà enregistrées le gardent.`, confirm: 'Supprimer l’exercice', danger: true }))) return
@@ -70,7 +69,14 @@ export function ExercisePage() {
               <div className="icon-grid"><span className="icon-static"><Glyph name={exercise.icon} size={22} /></span></div>
             </div>
           </section>
-          {EXERCISE_IMAGES[exercise.id] && (() => {
+          {animation && (
+            <section className="card">
+              <h2>Animation</h2>
+              <div className="ex-images ex-animation"><img src={animation} alt={`${exercise.name}, animation du mouvement`} /></div>
+              <p className="muted small credit">{ANIMATION_CREDIT}</p>
+            </section>
+          )}
+          {!animation && EXERCISE_IMAGES[exercise.id] && (() => {
             const img = EXERCISE_IMAGES[exercise.id]!
             return (
               <section className="card">
@@ -82,14 +88,6 @@ export function ExercisePage() {
               </section>
             )
           })()}
-          <section className="card">
-            <h2>Muscles sollicités</h2>
-            {muscles && muscles.primary.length
-              ? <>
-                <BodyMap muscles={muscles} />
-              </>
-              : <p className="muted">{own ? 'Choisis les muscles de cet exercice avec « Modifier ».' : 'Muscles non renseignés.'}</p>}
-          </section>
           <div className="figures card">
             <div className="figure"><b className="num">{new Set(sets.map((s) => s.sessionLogId)).size}</b><span>Séances</span></div>
             <div className="figure"><b className="num">{sets.length}</b><span>Séries réalisées</span></div>

@@ -9,8 +9,8 @@ import { DEFAULT_FORMULA } from '../domain/oneRm'
  * chaque appareil réécrit la bibliothèque (`refreshLibrary` dans db.ts) ; une ligne retirée d'ici est
  * supprimée, mais l'historique qui l'utilise reste lisible. Identifiants fixes : ne jamais en réutiliser un.
  */
-export const LIBRARY_VERSION = 5
-const LIBRARY_DATE = Date.UTC(2026, 11, 18)
+export const LIBRARY_VERSION = 6
+const LIBRARY_DATE = Date.UTC(2026, 11, 26)
 const settingsBase = { updatedAt: Date.UTC(2020, 0, 1), deleted: 0 as const, dirty: 1 as const }
 const base = { updatedAt: LIBRARY_DATE, deleted: 0 as const, dirty: 1 as const, builtin: 1 as const, locked: 1 as const }
 
@@ -45,6 +45,39 @@ const library: Record<string, Row[]> = {
     ['lunge', 'Fentes'],
     ['curl', 'Curl biceps', 'biceps'],
     ['clean', 'Épaulé', 'zap'],
+    // Ajouts du 26/12, avec une animation pour chacun (scripts/animations.mjs).
+    ['incline-barre', 'Développé incliné barre'],
+    ['bench-halteres', 'Développé couché haltères'],
+    ['chest-press', 'Développé assis à la machine'],
+    ['ecarte', 'Écarté couché haltères'],
+    ['ecarte-poulie', 'Écarté à la poulie'],
+    ['pompes', 'Pompes', 'arrow-up', ['reps']],
+    ['press-halteres', 'Développé épaules haltères'],
+    ['laterales', 'Élévations latérales'],
+    ['oiseau', 'Élévations arrière (oiseau)'],
+    ['face-pull', 'Face pull'],
+    ['shrug', 'Shrugs barre'],
+    ['tirage-vertical', 'Tirage vertical'],
+    ['tirage-horizontal', 'Tirage horizontal'],
+    ['row-halteres', 'Rowing haltères'],
+    ['row-inverse', 'Rowing inversé', 'arrow-up', ['reps']],
+    ['chinup', 'Tractions supination (charge = lest)', 'arrow-up'],
+    ['curl-marteau', 'Curl marteau', 'biceps'],
+    ['triceps-poulie', 'Extension triceps à la poulie'],
+    ['barre-front', 'Barre au front'],
+    ['presse', 'Presse à cuisses'],
+    ['goblet', 'Goblet squat'],
+    ['bulgare', 'Squat bulgare'],
+    ['step-up', 'Montées sur banc'],
+    ['leg-extension', 'Leg extension'],
+    ['leg-curl', 'Leg curl assis'],
+    ['mollets', 'Extensions mollets debout'],
+    ['sumo', 'Soulevé de terre sumo'],
+    ['trap-bar', 'Soulevé de terre trap bar'],
+    ['good-morning', 'Good morning'],
+    ['lombaires', 'Extensions lombaires'],
+    ['clean-press', 'Épaulé-développé', 'zap'],
+    ['thruster', 'Thruster', 'zap'],
   ],
   // Chaque type de course est un exercice : il se filtre dans Exercices et se compare dans Analyse.
   course: [
@@ -62,6 +95,8 @@ const library: Record<string, Row[]> = {
     ['velo', 'Vélo', 'bike', ['duration', 'distance'], 'km'],
     ['vtt', 'VTT', 'bike', ['duration', 'distance'], 'km'],
     ['corde', 'Corde à sauter', 'repeat', ['duration']],
+    ['skierg', 'SkiErg', 'waves'],
+    ['elliptique', 'Vélo elliptique', 'repeat'],
   ],
   kick: [
     ['sac', 'Rounds au sac'],
@@ -77,6 +112,14 @@ const library: Record<string, Row[]> = {
     ['gainage', 'Gainage', 'timer', ['duration']],
     ['box-jump', 'Box jumps', 'zap', ['reps']],
     ['medball', 'Lancers de médecine-ball', 'target', ['reps', 'load']],
+    ['mountain-climber', 'Mountain climbers'],
+    ['squat-saute', 'Squats sautés', 'zap', ['reps']],
+    ['battle-ropes', 'Cordes ondulatoires', 'waves', ['duration']],
+    ['pneu', 'Retournement de pneu', 'weight', ['reps', 'load']],
+    ['crunch', 'Crunchs', 'flame', ['reps']],
+    ['releve-jambes', 'Relevés de jambes suspendu', 'arrow-up', ['reps']],
+    ['russian-twist', 'Russian twist', 'repeat', ['reps', 'load']],
+    ['roue-abdos', 'Roue abdominale', 'target', ['reps']],
   ],
   mobilite: [
     ['hanches', 'Mobilité des hanches'],
@@ -89,6 +132,10 @@ const library: Record<string, Row[]> = {
     ['psoas', 'Psoas et quadriceps'],
     ['adducteurs', 'Adducteurs'],
     ['pectoraux', 'Pectoraux et épaules'],
+    ['mollets-mur', 'Mollets au mur'],
+    ['fessiers', 'Fessiers'],
+    ['flancs', 'Flancs'],
+    ['chien-haut', 'Chien tête en haut'],
   ],
 }
 
