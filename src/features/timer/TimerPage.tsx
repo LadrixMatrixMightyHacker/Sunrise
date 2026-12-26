@@ -16,7 +16,7 @@ import { lapWatch, pauseWatch, resetWatch, run, startRun, startWatch, useNow, wa
 
 export const TimerNav = () => <SubNav label="Type de timer" links={[{ to: '/timer', label: 'Rounds' }, { to: '/timer/chrono', label: 'Chronomètre' }]} />
 
-const short = (s: number) => (s < 60 ? `${s} s` : s % 60 ? clock(s).replace(/^0/, '') : `${s / 60} min`)
+const short = (s: number) => (s < 60 ? `${s}\u00a0s` : s % 60 ? clock(s).replace(/^0/, '') : `${s / 60}\u00a0min`)
 
 /** Résumé lisible : « 8 rounds · Effort 20 s / repos 10 s ». */
 export function summary(t: IntervalTimer): string {
@@ -24,7 +24,7 @@ export function summary(t: IntervalTimer): string {
   return [
     t.rounds > 1 ? `${t.rounds} rounds` : '',
     t.cycles > 1 ? `${t.cycles} cycles` : '',
-    `${steps}${t.rest ? ` / repos ${short(t.rest)}` : ''}`,
+    `${steps}${t.rest ? ` / repos\u00a0${short(t.rest)}` : ''}`,
   ].filter(Boolean).join(' · ')
 }
 
