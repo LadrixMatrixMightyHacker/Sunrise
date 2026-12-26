@@ -442,3 +442,13 @@ details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .weigh-form > .btn, .weigh-form > p { grid-column: 1 / -1; }
 .range-list { margin: 0 -14px; border-radius: 0; }
 .range-span { text-align: center; }
+
+/* Bloc replié : son résumé reste lisible, la flèche tourne à l'ouverture. */
+.fold > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; font-weight: 400; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > .grow { display: grid; }
+.fold-arrow { flex: none; transition: rotate .15s; }
+.fold[open] > summary .fold-arrow { rotate: 180deg; }
+.fold:not(.card)[open] > summary { margin-bottom: 8px; }
+.card.fold > :not(summary) { margin-top: 12px; }
+.card.fold { display: block; }
